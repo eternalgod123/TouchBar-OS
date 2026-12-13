@@ -1,0 +1,9 @@
+{
+  "name": "mtmr-studio",
+  "version": "1.1.0",
+  "private": true,
+  "description": "MTMR Studio — Touch Bar 拖拽定制工具（本地 Web UI + Python 后端）",
+  "scripts": {
+    "dev": "python3 server.py"
+  }
+}

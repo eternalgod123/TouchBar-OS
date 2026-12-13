@@ -1,0 +1,20 @@
+# macOS & Editor junk
+.DS_Store
+*.swp
+*.swo
+*~
+
+# Build & Release binaries (upload DMG via GitHub Releases, not Git objects)
+build/
+dist/
+*.dmg
+*.key
+*.p12
+*.crt
+*.keychain-db
+packaging/previous-release/
+packaging/.fl*
+*.pyc
+__pycache__/
+.pytest_cache/
+*.log

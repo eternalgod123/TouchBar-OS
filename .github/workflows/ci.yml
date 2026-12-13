@@ -1,0 +1,48 @@
+name: TouchBar OS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify-studio-and-manifests:
+    name: Studio Tests & Release Integrity
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Studio unit tests
+        run: python3 app/test_studio.py
+
+      - name: Validate JSON manifests & presets
+        run: |
+          python3 -m json.tool packaging/activity-prototype.json > /dev/null
+          python3 -m json.tool TouchIsland/Plugins/capsule-plugin.json > /dev/null
+
+      - name: Verify upstream MTMR MIT attribution & legal files
+        run: |
+          test -f LICENSE
+          test -f NOTICE
+          test -f DISCLAIMER.md
+          grep -q "Anton Palgunov" LICENSE
+          grep -q "MTMR" NOTICE
+          echo "Attribution and legal files verified."
+
+      - name: Verify Swift plugin & launcher compile on Apple Silicon
+        run: |
+          SDK=$(xcrun --show-sdk-path)
+          swiftc -typecheck -target arm64-apple-macos13.0 -sdk "$SDK" \
+            TouchIsland/Sources/IslandState.swift \
+            TouchIsland/Sources/RealtimeIslandSource.swift \
+            TouchIsland/Sources/MicrophoneModeController.swift \
+            TouchIsland/Sources/CapsulePlugin.swift \
+            packaging/StudioLauncher.swift \
+            -framework Cocoa -framework WebKit -framework AVFoundation -framework UniformTypeIdentifiers

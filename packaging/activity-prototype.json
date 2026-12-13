@@ -1,0 +1,261 @@
+[
+  {
+    "type": "group",
+    "title": "",
+    "align": "left",
+    "bordered": false,
+    "width": 44,
+    "image": {
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABbElEQVR4nO2aIU4EURBEa0og9hhIBGoF4DkAKEAtCcdAcgwSVgEKDoAHBAqB5BgrMMMR+k3yXfXTL5WtUj2zIzVN0zRNk8pExflhNZdh17sybz49qXPe3suc1/PfMufsZb/MsQaVJx4pTzxSnnoeVb7yafnKp+Wpb4VjhWOFY4VjhWOFY4VjheMR5y3xyXlLfHLeLvGNfgwcofLoCJVHR1g6VtM0TRwTFa8+/8rn8MejvTJvdTeXObvbqcy5+a5z7g/rHGtQeeKR8sQj5annUeUrn5avfFqe+lY4VjhWOFY4VjhWOFY4Vjgecd4Sn5y3xCfn7RLfJISOUHl0hMqjIywdq2maJo6JiuuPy/I5/Ov4qf5G6Ad8a3RQ/w+x3T6XOZvNxZg3QmtQnnikPPFIeep5VPnKp+Urn5anvhWOFY4VjhWOFY4VjhWOFY5HnLfEJ+ct8cl5u8Q3CaEjVB4dofLoCEvHapqmaRpl8Q9dPLRModLIIQAAAABJRU5ErkJggg=="
+    },
+    "items": [
+      {
+        "type": "dock",
+        "autoResize": true,
+        "apps": [
+          "com.tencent.xinWeChat",
+          "com.apple.Safari",
+          "com.bytedance.douyin.desktop",
+          "com.bilibili.bilibiliPC",
+          "com.kingsoft.wpsoffice.mac",
+          "com.gemd.iting",
+          "com.bot.pc.doubao",
+          "cn.kookapp.mac",
+          "com.apple.finder"
+        ]
+      },
+      {
+        "type": "close",
+        "align": "right",
+        "width": 44,
+        "bordered": false
+      }
+    ],
+    "style": "icon"
+  },
+  {
+    "type": "staticButton",
+    "title": "",
+    "align": "left",
+    "bordered": false,
+    "width": 40,
+    "image": {
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABFElEQVR4nO3asQ6CIQwE4OvFxfj+j0ocNQwmDg4KhRZ73+bAX3qU35gIiIiIiEhNtrtga/fH++fb7bp9D+8soukszXcXBDSeiUU1nuH0O6LgqS8LoH3ZfJbTdw3gtJN3DaAd2rxLACc3Px3ASPOZ7v+Sb4HTsOrovxDFsfLpd5oAFMfK499pArBZtgkiiiOKI4pjRNFM7wGiOEYVzjIFPP33/NFXoCWYAkZvIDoEjizyvgaRIRBJRIXA0YUrXoYRIRDJ9BB+DWImOBtd6FF8dtJetWem0UYXftpIhNmryAybiKxLn63sD8GrHuFoVwiedQhnq0Pwfr5hIc+X46pgDRvMBLF6ogybnfQHKhEREREREfyrJ76zd02YGO5UAAAAAElFTkSuQmCC"
+    },
+    "actions": [
+      {
+        "trigger": "singleTap",
+        "action": "shellScript",
+        "executablePath": "/usr/bin/shortcuts",
+        "shellArguments": [
+          "run",
+          "设定专注模式"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "group",
+    "title": "",
+    "align": "left",
+    "bordered": false,
+    "width": 40,
+    "image": {
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABQElEQVR4nO3awYrDMAwE0PGQS8n/f6rZ45bCnpZtSWKNHK/mQW+tYluKcJwCZmZmZmaWqfev79cHkxHFEcURxRHFMSLIHZrZtAXoP5PPXITIa7XoAe37IyRm1rU4PKJfA1FWgmKhiSDqRcissiGqyat2jg0TfJrIu+y+fqPIfEOiMxnMKvOGSZP/a4JHvrPkAvSTDWyZhnfESPPKeGSmMnjU4JWLQCS4WsYZ5U9V4OisqaqAEBvNoroKNvUG5u42LCwiIduZC66a5X9bAftdzgOU3XvZjdAefLuobj8iwchWGGJUBo/KmrL5NhR/GmxIUuo8oL85vipxItQPlO/VHZziXLBFBlPeu6rYjAqkblyq9w6MCJLVtbPeQF2S/XL0Ln+xGXZ1IlGTJxZ1u5ejqyKKI4ojiuPsAZiZmZmZYYon8mHqC1oRbloAAAAASUVORK5CYII="
+    },
+    "items": [
+      {
+        "type": "brightness",
+        "align": "left",
+        "width": 560
+      },
+      {
+        "type": "close",
+        "align": "right",
+        "width": 44,
+        "bordered": false
+      }
+    ],
+    "style": "icon"
+  },
+  {
+    "type": "staticButton",
+    "title": "",
+    "align": "left",
+    "bordered": false,
+    "width": 36,
+    "image": {
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAx0lEQVR4nO3UsQqCUQyD0RhcxPd/1OKoOLi7tM3V74DrLQn5lQAAAAAAAICvVD2en58adb9vBesO/3bVnwaPXUANho9awHTwqAXUUvj1BWwGX19ABYRfKyAl/PgnkBR8fAEVGH5kAanBRxZQ4eHbFnBC8LYF1EHhWwq4328XHcQdj75LOKUIdz5+QgnuPpC+Bk8dSi3Bk8cS1+CNo0kleOtwSgnePJ7wSVgBNkuwQmytwQozXYIVaHINVrDtP0gAAAAAAAD9ohfc30iFTBXesAAAAABJRU5ErkJggg=="
+    },
+    "actions": [
+      {
+        "trigger": "singleTap",
+        "action": "hidKey",
+        "keycode": 18
+      }
+    ]
+  },
+  {
+    "type": "staticButton",
+    "title": "",
+    "align": "left",
+    "bordered": false,
+    "width": 36,
+    "image": {
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAA0UlEQVR4nO3ZsW2DQQyDUYZIE2j/UX+4dCZwdydR8PcWEEjwqpMAAAAAAAAOeZ7XWwv4dgnpRbjjSHIJ7jqUugZ3H0wrwRNHk9bgyeMJRVgBJkuwQkytwQrTXYQVqqsEK1jHGqwFbpZgLXFrDdYyp4uwljpVgrXYiTX8arGqv5+vXUAdCL9yAaeCryugDgdf9QTqUvj4BdwMHr+AaggfuYCu4HEFVHPwqCdQQ+HHFzAZfLSACgg+9gQqKHzrAtKCty6gQsNfNf3jAwAAAAAA9Mk/d91usbAUWLwAAAAASUVORK5CYII="
+    },
+    "actions": [
+      {
+        "trigger": "singleTap",
+        "action": "hidKey",
+        "keycode": 16
+      }
+    ]
+  },
+  {
+    "type": "staticButton",
+    "title": "",
+    "align": "left",
+    "bordered": false,
+    "width": 36,
+    "image": {
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAyElEQVR4nO3TMQ7CQBBDUWPRoLn/URElVLkAyc544T8pZbKx40gAAAAAAADApZ7P13v184/rm/utHyjhDHcddOYr/UQBh7QSPHFo0ho8eXhCCZ5+gek1WCGmSrCCTJRghen+JaxQXSVYwTrWYG1gZQnWJlatwdrM1SVYm6l63K583l1/GnyrBdSi8PELWBk8fgHVED5yAV3BIxdQzeGjCpgIH/ELTAWPWEANhx9bQELwsQVUUPjWBaQFb11AhYYHAAAAAADQP/oAaD1fBVfG2WEAAAAASUVORK5CYII="
+    },
+    "actions": [
+      {
+        "trigger": "singleTap",
+        "action": "hidKey",
+        "keycode": 17
+      }
+    ]
+  },
+  {
+    "type": "nowPlayingActivity",
+    "align": "left",
+    "studioID": "capsule-primary"
+  },
+  {
+    "type": "dock",
+    "align": "center",
+    "autoResize": true
+  },
+  {
+    "type": "appActivity",
+    "align": "right",
+    "studioID": "capsule-secondary"
+  },
+  {
+    "type": "group",
+    "title": "",
+    "align": "right",
+    "bordered": false,
+    "width": 44,
+    "image": {
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAA8ElEQVR4nO3ZsQ7DIAwE0OspS8X/f2rVsVWHrhHBONj43h6DL0QFCoiIiIiIiIiI3Oz1en+wECs3vzSACM0vCyBK80sCmN28tR6xwZu31CU2Wfaj9Ynkzbf2fFieJxI031tjZCwiyZs/q2VZBYfHhLz8xrQu+VA7wV6zm04XwJWQrq5MYvMGtwnAC1EcURxRHFEcURyRxP/nr+RO0DMgIgHPc8cx+mBP0rMn7nEmIBzNnPBZrdBXYm1CCL01RsYikh9n09wKN8cQLPWJG3mFYKlL3Gx2COFvhVd8Dik2Qi1QCEtF+qNUREREREREBDV8ASyLa+P5jSmCAAAAAElFTkSuQmCC"
+    },
+    "items": [
+      {
+        "type": "volume",
+        "width": 300,
+        "background": "#FFA3BE",
+        "align": "left"
+      },
+      {
+        "type": "mute",
+        "width": 36,
+        "bordered": false,
+        "align": "right"
+      }
+    ],
+    "style": "icon"
+  },
+  {
+    "type": "weather",
+    "align": "right",
+    "icon_type": "images",
+    "api_key": "ca93a0bb8cdb428552660d83249e4bc9",
+    "bordered": false,
+    "actions": [
+      {
+        "trigger": "singleTap",
+        "action": "appleScript",
+        "actionAppleScript": {
+          "inline": "tell application \"Weather\" to activate"
+        }
+      }
+    ]
+  },
+  {
+    "type": "group",
+    "title": "",
+    "align": "right",
+    "bordered": false,
+    "width": 44,
+    "image": {
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAA8klEQVR4nO3ZsQ6DMAxFUfuJpeL/PxV1bMXWCVESBwffIzEgtYljO4i0ZgAAAAAAdLFt789+zTDH0jOg3/t1fblNYGkdILrS0RSx+Fmqv/OIqkck4EynXZlXEYHMxGeo/lEcrfPpyqRPosqL7/oeMFqvrabK1W9+D3gCWXGq3P6P7IB/T4mKCMAmIitOVpxHtfToM8HVWGTF+ZkPZe+CllOiRgSTmaw4H1HNzL8R6in/E4QnYO1QxYxJ8LsWkWVbeMYqjkyOsgU3ujO85cs9u+GuLaEMQd/5PPBeA13phgwPQo8Y9CgZGRYNAAAAAABglX0BsD+C3ZLvUI4AAAAASUVORK5CYII="
+    },
+    "items": [
+      {
+        "type": "nightShift",
+        "align": "left",
+        "width": 44,
+        "bordered": false
+      },
+      {
+        "type": "darkMode",
+        "align": "left",
+        "width": 44,
+        "bordered": false
+      },
+      {
+        "type": "close",
+        "align": "right",
+        "width": 44,
+        "bordered": false
+      }
+    ],
+    "style": "icon"
+  },
+  {
+    "type": "timeButton",
+    "formatTemplate": "HH:mm",
+    "align": "right",
+    "bordered": false,
+    "longAction": "shellScript",
+    "longExecutablePath": "/usr/bin/pmset",
+    "longShellArguments": [
+      "sleepnow"
+    ],
+    "actions": [
+      {
+        "trigger": "singleTap",
+        "action": "shellScript",
+        "executablePath": "/usr/bin/open",
+        "shellArguments": [
+          "-a",
+          "Calendar"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "staticButton",
+    "title": "",
+    "align": "right",
+    "bordered": false,
+    "width": 44,
+    "image": {
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAo0lEQVR4nO3YSw6DMAxF0csTk4r9LzViSPcApQ1998wT2/nIkkGSJEmSJEldliuLx9gPJrFtr1O1LE8v/OpBrN8MdqevXcoY+zHrCziTWygXyoVyoVwoF8qFcqFcKBfKhXKhXCgXyoVyoVwol18n8EhjwrHY2ZzWq0F5uOVfDmCmCfWjvlMoF8qFcqFcKBfKLXcH+ESLu7PH566NJUmSJImJvQGK9D7fpI7MbAAAAABJRU5ErkJggg=="
+    },
+    "actions": [
+      {
+        "trigger": "singleTap",
+        "action": "shellScript",
+        "executablePath": "/usr/bin/pmset",
+        "shellArguments": [
+          "displaysleepnow"
+        ]
+      }
+    ]
+  }
+]

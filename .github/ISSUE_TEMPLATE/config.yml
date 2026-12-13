@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📘 安装与使用文档 / Documentation
+    url: ../README.md
+    about: 查看完整安装步骤、xattr 放行命令与常见问题
+  - name: 📜 免责声明与许可 / Disclaimer & License
+    url: ../DISCLAIMER.md
+    about: 了解开源 MIT 协议、发行版非商用声明与系统接口说明

@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TouchBar OS v2.1 — 让 MacBook Touch Bar 重获新生的现代 OLED 交互系统</title>
+  <link rel="icon" type="image/png" href="assets/touchbar-os-logo.png" />
+  <meta name="description" content="TouchBar OS 是基于 MTMR (MIT) 深度重构的 macOS Touch Bar 增强发行版：内容海报音乐胶囊、边缘滑选应用抽屉、OLED 壁纸与独立调光、多脉冲震动、实体互动桌宠与应用专属动态栏。" />
+  <style>
+    :root {
+      --bg: #050507;
+      --surface: #0e0f14;
+      --surface-2: #151720;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f5f5f7;
+      --muted: #9898a6;
+      --accent: #0a84ff;
+      --accent-2: #5e5ce6;
+      --emerald: #30d158;
+      --amber: #ffd60a;
+      --pink: #ff375f;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* Ambient OLED Glow */
+    .ambient-glow {
+      position: fixed;
+      top: -220px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1100px;
+      height: 520px;
+      background: radial-gradient(ellipse at 35% 40%, rgba(10, 132, 255, 0.22), transparent 58%),
+                  radial-gradient(ellipse at 68% 45%, rgba(191, 90, 242, 0.18), transparent 60%),
+                  radial-gradient(ellipse at 50% 80%, rgba(48, 209, 88, 0.08), transparent 65%);
+      filter: blur(48px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Top Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      background: rgba(5, 5, 7, 0.72);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0a84ff, #bf5af2);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      box-shadow: 0 4px 16px rgba(10, 132, 255, 0.35);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-cta {
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--text);
+      color: #050507 !important;
+      font-weight: 600;
+      font-size: 13px;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .nav-cta:hover { transform: translateY(-1px); opacity: 0.92; }
+
+    /* Hero */
+    .hero {
+      padding: 84px 0 48px;
+      text-align: center;
+    }
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-strong);
+      font-size: 12.5px;
+      color: #d1d1dc;
+      margin-bottom: 24px;
+    }
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+    .hero h1 {
+      font-size: clamp(38px, 6vw, 64px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      margin-bottom: 20px;
+      background: linear-gradient(180deg, #ffffff 30%, #a4b4d4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p.lead {
+      max-width: 700px;
+      margin: 0 auto 32px;
+      font-size: clamp(16px, 2vw, 19px);
+      color: var(--muted);
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 26px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0a84ff, #4e6bff);
+      color: #fff;
+      box-shadow: 0 10px 30px rgba(10, 132, 255, 0.35);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(10, 132, 255, 0.45); }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.11); transform: translateY(-1px); }
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .sha-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: #b8c2d8;
+      padding: 2px 10px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .sha-btn:hover { border-color: var(--accent); color: #fff; }
+
+    /* Hardware Touch Bar Interactive Showcase */
+    .showcase-section { padding: 36px 0 72px; }
+    .hardware-deck {
+      background: linear-gradient(180deg, #25272e 0%, #191b20 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 24px;
+      padding: 22px 24px 20px;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    }
+    .touchbar-recess {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #020203;
+      border-radius: 12px;
+      padding: 7px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9);
+    }
+    .key-esc {
+      flex: 0 0 54px;
+      height: 36px;
+      border-radius: 7px;
+      background: #17181c;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #c8c8d4;
+      font-size: 11px;
+      display: grid;
+      place-items: center;
+      font-weight: 500;
+      user-select: none;
+    }
+    .oled-strip {
+      flex: 1;
+      background: #000;
+      border-radius: 7px;
+      overflow: hidden;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .oled-strip img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 6px;
+      transition: opacity 0.2s ease;
+    }
+    .key-touchid {
+      flex: 0 0 36px;
+      height: 36px;
+      border-radius: 7px;
+      background: radial-gradient(circle at center, #14151a 55%, #1d1f26 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: grid;
+      place-items: center;
+    }
+    .key-touchid::after {
+      content: "";
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+    }
+    .showcase-controls {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .mode-tab {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: #c4c4d2;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .mode-tab:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+    .mode-tab.active {
+      background: rgba(10, 132, 255, 0.2);
+      border-color: rgba(10, 132, 255, 0.7);
+      color: #fff;
+      font-weight: 600;
+    }
+    .mode-caption {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: left;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Sections */
+    section.block { padding: 68px 0; }
+    .section-head {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 44px;
+    }
+    .section-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .section-head h2 {
+      font-size: clamp(26px, 4vw, 40px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 12px;
+    }
+    .section-head p { color: var(--muted); font-size: 15.5px; }
+
+    /* Bento Grid */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.02));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: rgba(10, 132, 255, 0.14);
+      border: 1px solid rgba(10, 132, 255, 0.28);
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      margin-bottom: 16px;
+    }
+    .card h3 { font-size: 18px; font-weight: 650; margin-bottom: 8px; letter-spacing: -0.01em; }
+    .card p { font-size: 14px; color: var(--muted); }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+    .mini-tag {
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #cdd3e0;
+    }
+
+    /* Install Steps */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .step-num {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(48, 209, 88, 0.16);
+      color: var(--emerald);
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .code-box {
+      margin-top: 12px;
+      background: #08090d;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #a5f3fc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: #fff;
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: var(--accent); border-color: var(--accent); }
+
+    /* Pricing / Open Source + Sponsor */
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .tier-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .tier-card.featured {
+      background: linear-gradient(160deg, rgba(10, 132, 255, 0.14), rgba(94, 92, 230, 0.08) 55%, var(--surface));
+      border-color: rgba(10, 132, 255, 0.42);
+    }
+    .tier-price {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 12px 0 6px;
+    }
+    .tier-price span { font-size: 14px; font-weight: 500; color: var(--muted); }
+    .tier-list { list-style: none; margin: 20px 0 26px; display: grid; gap: 10px; font-size: 14px; color: #d5d7e2; }
+    .tier-list li::before { content: "✓ "; color: var(--emerald); font-weight: 700; margin-right: 6px; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 0 56px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .footer-links { display: flex; gap: 20px; flex-wrap: wrap; }
+    .footer-links a:hover { color: var(--text); }
+
+    @media (max-width: 860px) {
+      .bento, .steps-grid, .tier-grid { grid-template-columns: 1fr; }
+      .nav-links a:not(.nav-cta) { display: none; }
+      .key-esc, .key-touchid { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-glow"></div>
+
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#">
+        <img src="assets/touchbar-os-logo.png" alt="TouchBar OS" style="width:30px;height:30px;border-radius:8px;display:block;box-shadow:0 4px 14px rgba(10,132,255,0.28)" />
+        <span>TouchBar OS</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#showcase" data-i18n="navShowcase">实机预览</a>
+        <a href="#features" data-i18n="navFeatures">核心特性</a>
+        <a href="#install" data-i18n="navInstall">安装指南</a>
+        <a href="#sponsor" data-i18n="navSponsor">开源与赞助</a>
+        <select id="langSwitcher" aria-label="Language" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);color:#f5f5f7;border-radius:999px;padding:5px 10px;font-size:12px;outline:none;cursor:pointer">
+          <option value="zh">🇨🇳 简体中文</option>
+          <option value="en">🇺🇸 English</option>
+          <option value="fr">🇫🇷 Français</option>
+        </select>
+        <a id="navDownloadBtn" class="nav-cta" href="./downloads/TouchBar-OS-2.1.dmg" data-i18n="navDownload">下载 v2.1</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <a class="pill-badge" href="https://github.com/Toxblh/MTMR" target="_blank" rel="noopener">
+        <span class="pill-dot"></span>
+        <span>v2.1.0 正式发布 · Based on MTMR (MIT License)</span>
+      </a>
+      <h1 id="heroTitle">让 Touch Bar 重获新生的<br/>现代 OLED 交互系统</h1>
+      <p class="lead" id="heroLead">
+        基于开源项目 MTMR 深度重构。融合苹果原生悬浮玻璃 Dock、柔光海报音乐灵动岛、OLED 33:1 裁剪壁纸与常亮防黑屏、多脉冲物理震动、实体互动桌宠与应用专属动态栏。
+      </p>
+      <div class="cta-row">
+        <a id="heroDownloadBtn" class="btn btn-primary" href="./downloads/TouchBar-OS-2.1.dmg">
+          ⬇ 下载 TouchBar-OS-2.1.dmg
+        </a>
+        <a id="heroGithubBtn" class="btn btn-secondary" href="https://github.com/eternalgod123/TouchBar-OS" target="_blank" rel="noopener">
+          ★ GitHub 仓库
+        </a>
+        <a id="heroSponsorBtn" class="btn btn-secondary" href="#sponsor">
+          💛 赞助支持
+        </a>
+      </div>
+      <div class="meta-strip">
+        <span>macOS 13.0+ · Apple Silicon</span>
+        <span>·</span>
+        <span>体积：<strong id="metaSize">5.70 MB (5,980,184 bytes)</strong></span>
+        <span>·</span>
+        <button class="sha-btn" id="copyShaBtn" title="点击复制完整 SHA-256 校验码">
+          SHA-256: <span id="metaShaShort">0335bd71694d5dd70614c823089787630d14e18807fa8e1e68385eb24d827895</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Hardware Interactive Showcase -->
+    <section id="showcase" class="showcase-section">
+      <div class="hardware-deck">
+        <div class="touchbar-recess">
+          <div class="key-esc">esc</div>
+          <div class="oled-strip">
+            <img id="showcaseImg" src="assets/basicview-wallpaper-aurora.png" alt="TouchBar OS 实机渲染预览" />
+          </div>
+          <div class="key-touchid" title="Touch ID"></div>
+        </div>
+        <div class="showcase-controls">
+          <div class="mode-tabs" id="modeTabs">
+            <button class="mode-tab active" data-mode="aurora">极光壁纸主栏</button>
+            <button class="mode-tab" data-mode="music">音乐次级播控</button>
+            <button class="mode-tab" data-mode="drawer">边缘滑选抽屉</button>
+            <button class="mode-tab" data-mode="browser">浏览器专属栏</button>
+            <button class="mode-tab" data-mode="pet">互动桌宠联动</button>
+            <button class="mode-tab" data-mode="iphone">iPhone 接续</button>
+          </div>
+          <span style="font-size: 12px; color: var(--muted);">1004 × 30 pt 原生引擎实机渲染</span>
+        </div>
+        <div class="mode-caption" id="modeCaption">
+          居中无灰边 Dock + 紧贴式双灵动岛复合簇 + 极光 OLED 壁纸 + 无边框音乐快捷图标 + 最右侧智能边缘按键。
+        </div>
+      </div>
+    </section>
+
+    <!-- Bento Features -->
+    <section id="features" class="block">
+      <div class="section-head">
+        <div class="section-kicker">DEEP EVOLUTION</div>
+        <h2>每一寸 OLED 像素，都重新打磨</h2>
+        <p>保留 MTMR 自由灵魂，用 2026 年的交互美学彻底重塑 Touch Bar 的视觉、触感与生产力。</p>
+      </div>
+      <div class="bento">
+        <article class="card">
+          <div class="card-icon">🎵</div>
+          <h3>A+B 海报音乐胶囊 & 次级栏</h3>
+          <p>Apple Music / 喜马拉雅播放时双槽自动合一呈现真实内容海报，暂停后停留 10 秒优雅隐藏；轻点展开整条原生播控与手指拖进度条。</p>
+          <div class="tag-row">
+            <span class="mini-tag">10s 驻留</span>
+            <span class="mini-tag">无框音符键</span>
+            <span class="mini-tag">播放器自动重排</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-icon">⚡</div>
+          <h3>边缘智能键 + 滑选应用抽屉</h3>
+          <p>最右侧一键显示桌面（支持自定义动作）；长按向左滑动直接拉出常用应用抽屉，手指划过实时高亮，松手秒切目标应用。</p>
+          <div class="tag-row">
+            <span class="mini-tag">连续触控追踪</span>
+            <span class="mini-tag">零延迟切换</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-icon">🧭</div>
+          <h3>应用专属动态 Touch Bar</h3>
+          <p>按需开启 Safari/Chrome 浏览器栏、Finder 文件操作栏、B 站/抖音/IINA 视频倍速快进栏，所有模式均带「⌂ 主栏」一键回退。</p>
+          <div class="tag-row">
+            <span class="mini-tag">浏览器</span>
+            <span class="mini-tag">Finder</span>
+            <span class="mini-tag">视频观影</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-icon">🌌</div>
+          <h3>OLED 壁纸 & 独立调光引擎</h3>
+          <p>6 款内置 OLED 主题渐变 + 任意本地图片上传，支持壁纸透明度与 15%–100% 硬件级纯黑压暗实时毫秒热同步。</p>
+          <div class="tag-row">
+            <span class="mini-tag">6 款主题</span>
+            <span class="mini-tag">自定义图片</span>
+            <span class="mini-tag">零重启生效</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-icon">📳</div>
+          <h3>物理按键级多脉冲震动</h3>
+          <p>常驻热执行器与睡眠唤醒自动恢复，内置机械微动双段、高强双峰、滚轮刻度与自定义毫秒延迟波形，告别点击绵软。</p>
+          <div class="tag-row">
+            <span class="mini-tag">5 种震动波形</span>
+            <span class="mini-tag">18ms 防抖</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-icon">🐾</div>
+          <h3>可切换实体互动桌宠工坊</h3>
+          <p>4 只内置互动桌宠 + 自定义 PNG 精灵，支持点击互动、抛球玩耍、听歌自动戴耳机打节拍、低电量提醒与整点彩带报时。</p>
+          <div class="tag-row">
+            <span class="mini-tag">音乐联动</span>
+            <span class="mini-tag">自定义工坊</span>
+            <span class="mini-tag">桌面控制台 1:1 预览</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Install Guide -->
+    <section id="install" class="block">
+      <div class="section-head">
+        <div class="section-kicker">QUICK START</div>
+        <h2>三步上手，无需折腾 JSON</h2>
+        <p>内置 6 标签极简设置中心与顶部 1:1 实时镜像，所有改动拖拽即同步。</p>
+      </div>
+      <div class="steps-grid">
+        <div class="card">
+          <div class="step-num">1</div>
+          <h3>下载并拖入应用程序</h3>
+          <p>下载上方 <code>TouchBar-OS-2.1.dmg</code>，双击挂载后将 <strong>TouchBar OS.app</strong> 拖入 <code>Applications</code> 文件夹。</p>
+        </div>
+        <div class="card">
+          <div class="step-num">2</div>
+          <h3>首次放行社区自签名</h3>
+          <p>开源社区版暂未购入 Apple 公证证书，若系统提示“无法验证开发者”，打开终端执行一次即可正常启动：</p>
+          <div class="code-box">
+            <span id="xattrCmd">xattr -cr "/Applications/TouchBar OS.app"</span>
+            <button class="copy-btn" id="copyCmdBtn">复制</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="step-num">3</div>
+          <h3>授权辅助功能并畅玩</h3>
+          <p>在「系统设置 → 隐私与安全性 → 辅助功能」勾选 TouchBar OS，即可在 6 标签控制台实时定制壁纸、震动、桌宠与专属应用栏。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Open Source & Sponsor -->
+    <section id="sponsor" class="block">
+      <div class="section-head">
+        <div class="section-kicker">OPEN SOURCE &amp; SUSTAINABILITY</div>
+        <h2>核心永久开源免费，欢迎自愿赞助</h2>
+        <p>遵循上游 MTMR 的 MIT 开源精神，所有 v2.1 核心功能免费开放；你的支持将帮助项目购买 Apple 公证证书与维护官网高速下载节点。</p>
+      </div>
+      <div class="tier-grid">
+        <div class="tier-card">
+          <div>
+            <span class="mini-tag" style="background: rgba(48,209,88,0.16); color: var(--emerald);">MIT Open Source</span>
+            <div class="tier-price">¥0 <span>/ 永久免费</span></div>
+            <p style="font-size: 14px; color: var(--muted);">面向所有 MacBook Touch Bar 用户的完整 v2.1 正式版。</p>
+            <ul class="tier-list">
+              <li>居中无灰边 Dock + A+B 海报音乐胶囊 & 次级栏</li>
+              <li>最右侧智能边缘按键 & 长按滑选应用抽屉</li>
+              <li>Browser / Finder / Video 应用专属动态栏</li>
+              <li>OLED 壁纸引擎、独立调光与 5 种物理震动波形</li>
+              <li>4 只互动桌宠 + 自定义 PNG 工坊 + 1:1 控制台</li>
+            </ul>
+          </div>
+          <a id="tierDownloadBtn" class="btn btn-secondary" href="./downloads/TouchBar-OS-2.1.dmg" style="width: 100%;">立即免费下载 v2.1</a>
+        </div>
+
+        <div class="tier-card featured">
+          <div>
+            <span class="mini-tag" style="background: rgba(255,214,10,0.16); color: var(--amber);">Sponsor · Pro Early Access</span>
+            <div class="tier-price">自愿赞助 <span>/ 爱发电支持</span></div>
+            <p style="font-size: 14px; color: var(--muted);">请作者喝杯咖啡，助力独立开发与 Apple 官方公证签名。</p>
+            <ul class="tier-list">
+              <li>资助 Apple Developer 年费，未来版本免终端一键双击安装</li>
+              <li>支持官网自有服务器 CDN 高速分发下载</li>
+              <li>赞助者优先体验未来 Pro 扩展包（云端同步 / 高级主题桌宠包）</li>
+              <li>赞助名单致谢页署名（可选）</li>
+            </ul>
+          </div>
+          <a id="sponsorBtn" class="btn btn-primary" href="https://afdian.com/" target="_blank" rel="noopener" style="width: 100%;">💛 前往爱发电赞助支持</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong style="color: var(--text);">TouchBar OS v2.1.0</strong> · MIT License<br/>
+        <span>衍生自优秀开源项目 <a href="https://github.com/Toxblh/MTMR" target="_blank" rel="noopener" style="color: var(--accent); text-decoration: underline;">MTMR (My TouchBar My Rules)</a> — Copyright © 2018 Anton Palgunov &amp; contributors.</span><br/>
+        <span id="footerDisclaimer" style="font-size:12px;opacity:.78">免责声明：独立开源衍生作品，与 Apple Inc. 无官方隶属关系；遵循 MIT 协议按“现状（AS-IS）”提供。</span>
+      </div>
+      <div class="footer-links">
+        <a id="footerGithub" href="https://github.com/eternalgod123/TouchBar-OS" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/Toxblh/MTMR" target="_blank" rel="noopener">上游 MTMR</a>
+        <a href="#install">安装说明</a>
+        <a href="#sponsor">赞助支持</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ===== 部署到你的服务器或 GitHub 前，只需修改这 4 行链接 =====
+    const SITE_CONFIG = {
+      version: "2.1.0",
+      downloadUrl: "./downloads/TouchBar-OS-2.1.dmg",
+      githubUrl: "https://github.com/eternalgod123/TouchBar-OS",
+      afdianUrl: "https://afdian.com/",
+      dmgSize: "5.70 MB (5,980,184 bytes)",
+      dmgSha256: "0335bd71694d5dd70614c823089787630d14e18807fa8e1e68385eb24d827895"
+    };
+
+    const MODES = {
+      aurora: {
+        img: "assets/basicview-wallpaper-aurora.png",
+        caption: "极光 OLED 壁纸主栏：居中无灰边 Dock + A+B 海报音乐胶囊 + 无框音符键 + 最右侧一键清屏边缘键。"
+      },
+      music: {
+        img: "assets/music-secondary-menu.png",
+        caption: "原生音乐次级播控栏：当前播放软件自动变身前置封面曲目卡，居中 44-50-44 均衡播控键 + 可拖进度条 + 其余播放器自动排至最右。"
+      },
+      drawer: {
+        img: "assets/quick-app-slide-drawer.png",
+        caption: "最右侧边缘智能手势：长按向左滑动直接弹出常用应用抽屉，手指滑动实时高亮并支持松手秒切。"
+      },
+      browser: {
+        img: "assets/contextual-browser-bar.png",
+        caption: "应用专属动态栏（Safari / Chrome 浏览器模式）：后退、前进、刷新、地址栏、新标签、查找与 [⌂ 主栏] 一键返回。"
+      },
+      pet: {
+        img: "assets/pet-music-headphones-event.png",
+        caption: "实体互动桌宠联动：监听播放状态自动戴上霓虹耳机随节拍律动，支持投喂、切换角色与自定义 PNG 精灵。"
+      },
+      iphone: {
+        img: "assets/iphone-continuity-capsule.png",
+        caption: "iPhone 远程媒体接续胶囊：同步呈现手机正在播放的媒体/短剧，右侧按钮一键启动 macOS iPhone 镜像。"
+      }
+    };
+
+    // Bind config URLs & metadata
+    ["navDownloadBtn", "heroDownloadBtn", "tierDownloadBtn"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.href = SITE_CONFIG.downloadUrl;
+    });
+    ["heroGithubBtn", "footerGithub"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.href = SITE_CONFIG.githubUrl;
+    });
+    const sponsorBtn = document.getElementById("sponsorBtn");
+    if (sponsorBtn) sponsorBtn.href = SITE_CONFIG.afdianUrl;
+
+    document.getElementById("metaSize").textContent = SITE_CONFIG.dmgSize;
+    document.getElementById("metaShaShort").textContent =
+      SITE_CONFIG.dmgSha256.length > 16 ? SITE_CONFIG.dmgSha256.slice(0, 16) + "…" : SITE_CONFIG.dmgSha256;
+
+    // Mode switcher
+    const imgEl = document.getElementById("showcaseImg");
+    const capEl = document.getElementById("modeCaption");
+    document.querySelectorAll(".mode-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const m = MODES[btn.dataset.mode];
+        if (!m) return;
+        imgEl.style.opacity = "0.35";
+        setTimeout(() => {
+          imgEl.src = m.img;
+          capEl.textContent = m.caption;
+          imgEl.style.opacity = "1";
+        }, 120);
+      });
+    });
+
+    // Copy helpers
+    function bindCopy(btnId, getText, doneLabel) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      const orig = btn.innerHTML;
+      btn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(getText());
+          btn.textContent = doneLabel;
+          setTimeout(() => { btn.innerHTML = orig; }, 1600);
+        } catch (e) {}
+      });
+    }
+    bindCopy("copyCmdBtn", () => document.getElementById("xattrCmd").textContent, "已复制 ✓");
+    bindCopy("copyShaBtn", () => SITE_CONFIG.dmgSha256, "已复制完整 SHA-256 ✓");
+
+    // 3-Language Switcher: 简体中文 / English / Français
+    const I18N = {
+      zh: {
+        navShowcase: "实机预览", navFeatures: "核心特性", navInstall: "安装指南", navSponsor: "开源与赞助", navDownload: "下载 v2.1",
+        heroTitle: "让 Touch Bar 重获新生的<br/>现代 OLED 交互系统",
+        heroLead: "基于开源项目 MTMR 深度重构。融合苹果原生悬浮玻璃 Dock、柔光海报音乐灵动岛、OLED 33:1 裁剪壁纸与常亮防黑屏、多脉冲物理震动、实体互动桌宠与应用专属动态栏。",
+        dlBtn: "⬇ 下载 TouchBar-OS-2.1.dmg", ghBtn: "★ GitHub 仓库", spBtn: "💛 赞助支持",
+        disclaimer: "非商用与免责声明：源码遵循 MIT 协议（基于 MTMR）；官方预编译 DMG 与品牌图标仅供个人学习与非商用，与 Apple Inc. 无官方隶属关系，按“现状（AS-IS）”提供。"
+      },
+      en: {
+        navShowcase: "Gallery", navFeatures: "Features", navInstall: "Install", navSponsor: "Sponsor", navDownload: "Download v2.1",
+        heroTitle: "A Flagship OLED Desktop<br/>for MacBook Touch Bar",
+        heroLead: "Deeply redesigned on top of MTMR (MIT). Featuring an Apple-style floating glass Dock with zero dark edges, liquid-art music capsules, 33:1 OLED wallpaper cropper, keep-awake, multi-pulse haptics, interactive pets & per-app contextual bars.",
+        dlBtn: "⬇ Download TouchBar-OS-2.1.dmg", ghBtn: "★ GitHub Repo", spBtn: "💛 Sponsor",
+        disclaimer: "Non-Commercial & Disclaimer: Source code under MIT (based on MTMR). Official prebuilt DMG & brand assets are free for personal, non-commercial use only. Not affiliated with Apple Inc.; provided AS-IS."
+      },
+      fr: {
+        navShowcase: "Aperçu", navFeatures: "Fonctions", navInstall: "Installation", navSponsor: "Soutenir", navDownload: "Télécharger v2.1",
+        heroTitle: "Un système OLED moderne<br/>pour votre Touch Bar MacBook",
+        heroLead: "Refonte approfondie basée sur MTMR (MIT). Dock flottant en verre style Apple sans bordures sombres, capsules musicales pochette floutée, recadreur OLED 33:1, maintien d'éveil, haptique multi-impulsions et barres contextuelles.",
+        dlBtn: "⬇ Télécharger TouchBar-OS-2.1.dmg", ghBtn: "★ Dépôt GitHub", spBtn: "💛 Soutenir",
+        disclaimer: "Usage non commercial & Avertissement : code sous licence MIT (basé sur MTMR). Le binaire DMG officiel et le logo sont réservés à un usage personnel et non commercial. Non affilié à Apple Inc. ; fourni « TEL QUEL »."
+      }
+    };
+    function applySiteLang(code){
+      const d = I18N[code] || I18N.zh;
+      document.documentElement.dir = "ltr";
+      document.querySelectorAll("[data-i18n]").forEach(el => { const k = el.dataset.i18n; if (d[k]) el.textContent = d[k]; });
+      document.getElementById("heroTitle").innerHTML = d.heroTitle;
+      document.getElementById("heroLead").textContent = d.heroLead;
+      document.getElementById("heroDownloadBtn").textContent = d.dlBtn;
+      document.getElementById("heroGithubBtn").textContent = d.ghBtn;
+      document.getElementById("heroSponsorBtn").textContent = d.spBtn;
+      document.getElementById("footerDisclaimer").textContent = d.disclaimer;
+      try { localStorage.setItem("touchbar_os_lang", code); } catch(e) {}
+    }
+    const langSel = document.getElementById("langSwitcher");
+    if (langSel) {
+      const savedLang = (() => { try { return localStorage.getItem("touchbar_os_lang"); } catch(e) { return null; } })();
+      const initLang = (savedLang && I18N[savedLang]) ? savedLang : "zh";
+      langSel.value = initLang;
+      applySiteLang(initLang);
+      langSel.addEventListener("change", () => applySiteLang(langSel.value));
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+TouchBar OS — Third-Party & Upstream Attribution Notice
+=======================================================
+
+TouchBar OS is an independent deep customization distribution built directly
+upon the open-source MTMR (My TouchBar My Rules) project.
+
+1. Upstream Core Engine: MTMR (My TouchBar My Rules)
+   - Repository: https://github.com/Toxblh/MTMR
+   - Original Author: Anton Palgunov (Toxblh) & MTMR contributors
+   - License: MIT License (Copyright (c) 2018 Anton Palgunov)
+   - Scope retained: Core Touch Bar system-modal runtime, BarItemDefinition
+     JSON schema, widget framework, gesture bridge, and Sparkle integration.
+
+2. TouchBar OS Deep Optimizations & Extensions
+   - Dual Dynamic Island slot engine & iPhone Remote Media Continuity
+   - Center-bounded borderless Dock & Dock-hugging capsule cluster
+   - Dual-player media controller (Apple Music, Ximalaya) with 10s pause hold,
+     A+B Hybrid scrolling poster capsule, and native Touch Bar secondary bar
+   - OLED Touch Bar Wallpaper Engine & independent OLED brightness dimmer
+   - Low-latency warm-actuator multi-pulse Haptic Feedback engine
+   - Switchable Interactive Touch Bar Desktop Pet entity plugin & Workshop
+   - Right-Edge Smart Gesture (Tap = Show Desktop, Hold + Slide Left = App Switcher)
+   - Live 1:1 Touch Bar visual workspace & zero-restart hot-sync server
+
+All original copyright notices and MIT license terms of MTMR are strictly preserved.

@@ -1,0 +1,17 @@
+{
+  "id": "local.touchisland.dynamic-capsules",
+  "name": "实时双胶囊",
+  "version": "0.7",
+  "entryPoint": "CapsulePluginController",
+  "capabilities": [
+    "system-activity-stream",
+    "hardware-priority",
+    "media-priority",
+    "dual-slot-allocation",
+    "state-snapshot",
+    "jsonl-event-stream",
+    "touchbar-snapshot-adapter",
+    "touchbar-interaction-backchannel",
+    "fixed-region-layout"
+  ]
+}

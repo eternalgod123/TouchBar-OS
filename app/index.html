@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TouchBar OS</title>
+<style>
+:root{
+  --bg:#111114; --sidebar:#16161a; --panel:#1c1c21; --panel2:#25252b; --line:#303038;
+  --text:#f5f5f7; --sub:#9898a2; --blue:#0a84ff; --green:#30d158; --orange:#ff9f0a; --pink:#ff6b9d;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:13px/1.55 -apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;height:100dvh;overflow:hidden;display:flex}
+
+/* macOS Left Sidebar */
+aside.nav{
+  width:214px;flex:none;background:var(--sidebar);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;padding:18px 12px 14px;gap:6px;user-select:none;
+}
+.brand{padding:2px 8px 10px;border-bottom:1px solid #26262d;margin-bottom:6px}
+.brand h1{font-size:18px;font-weight:700;letter-spacing:-.3px;display:flex;align-items:center;gap:7px}
+.brand .mtmr-tag{
+  display:inline-flex;align-items:center;margin-top:5px;padding:2px 8px;border-radius:999px;
+  font-size:10px;font-weight:600;color:#7ec0ff;background:#0a84ff18;border:1px solid #0a84ff4d;
+}
+.nav-btn{
+  display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;
+  padding:8px 11px;border-radius:9px;border:1px solid transparent;background:transparent;
+  color:var(--text);cursor:pointer;text-align:left;transition:background .14s,border-color .14s;
+}
+.nav-btn:hover{background:#ffffff0b}
+.nav-btn.active{background:#0a84ff22;border-color:#0a84ff66}
+.nav-btn .nt{font-size:12.5px;font-weight:600}
+.nav-btn .ns{font-size:10px;color:var(--sub)}
+.nav-btn.active .ns{color:#a8d1ff}
+.nav-footer{margin-top:auto;padding-top:10px;border-top:1px solid #26262d;display:flex;flex-direction:column;gap:8px}
+.sync-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;font-size:11px;background:var(--panel2);border:1px solid var(--line);color:var(--sub)}
+.sync-pill.live{color:var(--green);border-color:#30d15844}
+.sync-pill.syncing{color:var(--blue);border-color:#0a84ff55}
+.sync-pill.err{color:#ff453a;border-color:#ff453a55}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+
+/* Right Main Shell with Sticky 1:1 Touch Bar Mirror */
+.workspace{flex:1;min-width:0;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.sticky-stage{
+  flex:none;padding:12px 20px 10px;background:#141418;border-bottom:1px solid var(--line);
+}
+.stage-header{display:flex;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap}
+.stage-header h2{margin:0;color:var(--text);font-size:12.5px;font-weight:700;letter-spacing:.3px}
+.stage-badge{font-size:10.5px;color:var(--sub);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.stage-badge.ok{color:var(--green);border-color:#30d15844}
+.stage-badge.playing{color:#ffd60a;border-color:#ffd60a44}
+.profile-strip{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+.profile-pill{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;
+  background:var(--panel2);border:1px solid var(--line);color:var(--text);font-size:10.5px;cursor:pointer;
+}
+.profile-pill:hover{border-color:var(--blue);background:#0a84ff18}
+
+.hardware-deck{
+  display:flex;align-items:center;gap:10px;width:100%;overflow-x:auto;
+  padding:9px 13px;border-radius:14px;
+  background:linear-gradient(180deg,#232328 0%,#16161a 100%);
+  border:1px solid #34343c;box-shadow:inset 0 1px 0 #ffffff12,0 8px 22px #00000050;
+}
+.hw-esc,.hw-touchid{
+  flex:none;height:36px;border-radius:7px;background:#0e0e11;border:1px solid #2b2b32;
+  display:flex;align-items:center;justify-content:center;color:#63636a;font-size:10px;user-select:none;
+}
+.hw-esc{width:44px}.hw-touchid{width:34px}
+.hw-touchid::after{content:"";width:17px;height:17px;border-radius:50%;border:1px solid #32323a}
+
+#barSimulator{
+  position:relative;flex:1 0 840px;max-width:1080px;height:38px;padding:0 6px;
+  display:grid;grid-template-columns:auto minmax(160px,1fr) auto;align-items:center;gap:8px;
+  background:#000;border-radius:8px;border:1px solid #26262c;overflow:hidden;
+}
+#barWallpaperLayer{position:absolute;inset:0;pointer-events:none;z-index:0;background-size:cover;background-position:center;transition:opacity .15s}
+#barBrightnessOverlay{position:absolute;inset:0;pointer-events:none;z-index:5;background:#000;opacity:0;transition:opacity .12s}
+.layout-zone{position:relative;z-index:2;display:flex;align-items:center;gap:2px;height:36px;min-width:0;border-radius:6px}
+.layout-zone[data-align="left"]{justify-content:flex-start}
+.layout-zone[data-align="center"]{justify-content:center;overflow:hidden;padding:0 4px}
+.layout-zone[data-align="right"]{justify-content:flex-end}
+.layout-zone.dragover{background:#0a84ff1c;box-shadow:inset 0 0 0 1px #0a84ffaa}
+
+.layout-item{position:relative;display:flex;align-items:center;justify-content:center;flex:0 0 auto;height:32px;border-radius:8px;cursor:grab;user-select:none}
+.layout-item:hover{background:#ffffff10}
+.layout-item.selected{box-shadow:0 0 0 1.5px var(--blue);background:#0a84ff18}
+.layout-item.dragging{opacity:.28}
+.layout-item.collapsed{display:none}
+.tb-face{display:flex;align-items:center;justify-content:center;gap:4px;width:var(--item-w);height:30px;padding:0 3px;overflow:hidden;color:#f5f5f7;font-size:12px;border-radius:7px}
+.tb-face img.tb-icon{width:20px;height:20px;object-fit:contain;pointer-events:none}
+.tb-face.tb-time{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;padding:0 6px;width:auto;min-width:46px}
+.tb-face.tb-weather{font-size:12px;font-weight:500;gap:4px;padding:0 6px;width:auto;min-width:50px}
+
+/* Center Dock Apple Native Frosted Glass Cluster */
+.tb-dock-cluster{display:inline-flex;align-items:center;justify-content:center;gap:var(--dock-gap,3px);max-width:100%;min-width:0;height:34px}
+.tb-dock-cluster > .layout-item.dock-entry{flex:0 1 auto;min-width:68px;max-width:100%;overflow:hidden}
+.tb-dock-tray{display:flex;align-items:center;gap:3px;height:28px;padding:0 5px;max-width:100%;overflow-x:auto;scrollbar-width:none;border-radius:9px;background:linear-gradient(180deg,rgba(255,255,255,0.19),rgba(255,255,255,0.11) 55%,rgba(255,255,255,0.14));border:0.6px solid rgba(255,255,255,0.28);box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.24)}
+.tb-dock-tray::-webkit-scrollbar{display:none}
+.tb-dock-app{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:28px;height:26px;flex:none;border-radius:6px}
+.tb-dock-app.front{background:rgba(255,255,255,0.16);box-shadow:inset 0 0 0 0.5px rgba(255,255,255,0.26)}
+.tb-dock-app img{width:20px;height:20px;border-radius:5px;pointer-events:none}
+.tb-dock-app .tb-dot{position:absolute;bottom:1px;width:2.5px;height:2.5px;border-radius:50%;background:#ffffffcc}
+.tb-dock-app.front .tb-dot{width:3.2px;height:3.2px;background:#fff}
+.tb-media-key{position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:26px;flex:none;background:transparent;border:none;color:#fff;font-size:16px}
+.tb-media-key.playing::after{content:"";position:absolute;top:4px;right:3px;width:4px;height:4px;border-radius:50%;background:var(--green)}
+.tb-edge-desktop-key{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;flex:none;margin-left:2px;border-left:1px solid rgba(255,255,255,0.24);color:#ffffffdd;font-size:12px}
+
+/* Dynamic Island & Music Capsules */
+.tb-capsule{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;width:var(--item-w);height:26px;border-radius:999px;overflow:hidden;background:rgba(25,28,36,0.88);border:0.6px solid rgba(255,255,255,0.24);color:#fff;font-size:11px;font-weight:600}
+.tb-capsule.empty{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.14);color:#ffffff44}
+.tb-capsule.critical_hardware{border-color:#ff9f0a77;color:var(--orange)}
+.tb-capsule.secondary_hardware{color:#4da3ff}
+.tb-capsule.media{color:var(--green)}
+.tb-capsule .cap-ring{width:12px;height:12px;border-radius:50%;border:1.5px solid #ffffff55;border-top-color:#ffffffcc}
+@keyframes posterScrollLTR{from{background-position:0 center}to{background-position:54px center}}
+@keyframes eqBounce{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+.tb-capsule.music-poster{justify-content:space-between;padding:0 4px 0 4.5px;gap:5px;border-color:rgba(255,255,255,0.34);background-color:#1a222b;background-repeat:repeat-x;background-size:54px 26px;animation:posterScrollLTR 9.5s linear infinite}
+.tb-capsule.music-poster.paused{animation-play-state:paused;border-color:rgba(255,255,255,0.22)}
+.tb-capsule.music-poster.paused .tb-eq i{animation-play-state:paused;transform:scaleY(.35);opacity:.65}
+.tb-capsule.music-poster::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,10,20,0.32) 0%,rgba(8,10,20,0.52) 55%,rgba(8,10,20,0.64) 100%);pointer-events:none}
+.tb-capsule.music-poster > *{position:relative;z-index:1}
+.tb-poster-thumb{width:18px;height:18px;border-radius:5px;object-fit:cover;flex:none;border:0.5px solid rgba(255,255,255,0.34)}
+.tb-eq{display:inline-flex;align-items:center;gap:1.5px;height:12px;flex:none}
+.tb-eq i{display:block;width:1.8px;height:10px;border-radius:1px;background:#fff;opacity:.92;animation:eqBounce .55s ease-in-out infinite}
+.tb-eq i:nth-child(2){animation-duration:.44s;animation-delay:.1s}
+.tb-eq i:nth-child(3){animation-duration:.52s;animation-delay:.22s}
+.tb-eq i:nth-child(4){animation-duration:.64s;animation-delay:.05s}
+.tb-track-title{flex:1;min-width:0;font-size:10.5px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000}
+.tb-pause-pill{width:20px;height:20px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.44);border:0.5px solid rgba(255,255,255,0.36);color:#fff;font-size:9px}
+.tb-capsule.iphone-remote{justify-content:space-between;padding:0 4px 0 4.5px;gap:5px;border-color:rgba(255,112,132,0.52);background:linear-gradient(90deg,#611f33 0%,#382952 60%,#242e47 100%)}
+.tb-iphone-badge{display:inline-flex;align-items:center;justify-content:center;height:17px;padding:0 6px;border-radius:999px;flex:none;background:rgba(245,71,97,0.90);border:0.5px solid rgba(255,255,255,0.36);color:#fff;font-size:8.5px;font-weight:700}
+
+/* Scrollable Tab Content Area */
+.tab-scroll{flex:1;overflow-y:auto;padding:16px 20px 26px}
+.tab-pane{display:none;flex-direction:column;gap:14px}
+.tab-pane.active{display:flex}
+.grid-2{display:grid;grid-template-columns:280px 1fr;gap:14px}
+.grid-equal{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:860px){.grid-2,.grid-equal{grid-template-columns:1fr}}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;min-width:0}
+section.card h2{font-size:12px;font-weight:700;color:var(--sub);margin-bottom:10px;letter-spacing:.35px;text-transform:uppercase}
+
+/* Common Controls */
+#layoutInspector{display:grid;grid-template-columns:minmax(130px,1.2fr) 94px minmax(110px,1.3fr) 52px 80px auto;gap:8px;align-items:center;padding:8px 12px;background:var(--panel2);border-radius:10px;border:1px solid #303038;font-size:11.5px}
+#selectedLayoutName{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#layoutWidth{width:100%;accent-color:var(--blue)}
+#layoutWidthValue{color:var(--sub);font:10.5px ui-monospace,SFMono-Regular,Menlo,monospace;text-align:right}
+.btn-mini{background:#32323a;color:var(--text);border:1px solid #454550;border-radius:7px;padding:5px 10px;font-size:11.5px;cursor:pointer}
+.btn-mini:hover{border-color:var(--blue)}
+.btn-primary{background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer}
+.btn-primary:hover{filter:brightness(1.1)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #292930;font-size:12.5px}
+.row:last-child{border-bottom:0}
+.sw{position:relative;width:38px;height:22px;background:#45454a;border-radius:11px;cursor:pointer;border:none;transition:background .2s;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw[aria-checked="true"]{background:var(--blue)}
+.sw[aria-checked="true"]::after{transform:translateX(16px)}
+.select{background:var(--panel2);border:1px solid var(--line);border-radius:7px;color:var(--text);padding:4px 8px;font-size:11.5px;outline:none}
+.slider-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 12px;background:var(--panel2);border-radius:10px;border:1px solid #303038;font-size:12px;margin-bottom:12px}
+.slider-row label{display:inline-flex;align-items:center;gap:8px}
+.slider-row input[type="range"]{width:136px;accent-color:var(--blue)}
+.volume{width:100%;accent-color:var(--blue);margin:6px 0}
+.plugin-badge{font-size:10.5px;color:var(--sub);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+
+/* Apps & Custom Dock */
+#search{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:7px 10px;font-size:12px;margin-bottom:8px;outline:none}
+#applist{max-height:330px;overflow-y:auto}
+.app{display:flex;align-items:center;gap:9px;padding:5px 8px;border-radius:8px;cursor:grab}
+.app:hover{background:var(--panel2)}
+.app img,.app .ph{width:24px;height:24px;border-radius:6px;flex:none}
+.ph{background:var(--panel2);display:inline-block}
+.app .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+#touchbar{background:linear-gradient(#242429,#17171b);border-radius:12px;padding:12px 14px;min-height:82px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line)}
+#touchbar.over{outline:2px solid var(--blue)}
+#touchbar.empty::after{content:"把左侧应用拖到这里，组成「常用 Dock」与「右侧长按左滑抽屉」列表";color:var(--sub);font-size:12px}
+.chip{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:54px;cursor:grab}
+.chip img,.chip .ph{width:36px;height:36px;border-radius:8px}
+.chip .rm{position:absolute;top:-5px;right:2px;width:16px;height:16px;border-radius:50%;background:#48484f;color:#fff;font-size:11px;line-height:16px;text-align:center;display:none;cursor:pointer}
+.chip:hover .rm{display:block}
+.chip .nm{font-size:10px;color:var(--sub);max-width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+
+/* Wallpaper Grid & Interactive 33:1 Touch Bar Strip Cropper */
+.wallpaper-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.wp-card{display:flex;flex-direction:column;gap:6px;padding:9px;border-radius:10px;background:#16161a;border:1px solid var(--line);cursor:pointer;transition:border-color .14s}
+.wp-card:hover{border-color:#0a84ff88}
+.wp-card.active{border-color:var(--blue);background:#0a84ff16}
+.wp-swatch{height:28px;border-radius:6px;border:1px solid rgba(255,255,255,0.16);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:12px}
+.wp-name{font-size:12px;font-weight:600}.wp-sub{font-size:10.5px;color:var(--sub)}
+.wp-dropzone{border:1.5px dashed rgba(255,255,255,0.18);border-radius:11px;padding:10px 14px;margin-bottom:12px;background:#14151a;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:border-color .16s,background .16s}
+.wp-dropzone.over{border-color:var(--blue);background:rgba(10,132,255,0.12)}
+.wp-cropper{display:none;flex-direction:column;gap:10px;margin-bottom:14px;padding:12px;border-radius:12px;background:#13141a;border:1px solid #0a84ff66}
+.wp-cropper.open{display:flex}
+.wp-crop-stage{position:relative;width:100%;height:170px;border-radius:9px;overflow:hidden;background:#070709;cursor:ns-resize;user-select:none;border:1px solid var(--line)}
+.wp-crop-stage img{position:absolute;left:50%;top:50%;transform-origin:center;pointer-events:none;max-width:none}
+.wp-crop-band{position:absolute;left:0;right:0;height:28px;border-top:1.5px solid #4cc9ff;border-bottom:1.5px solid #4cc9ff;box-shadow:0 0 0 999px rgba(0,0,0,0.58);pointer-events:none;display:flex;align-items:center;justify-content:center}
+.wp-crop-band span{font-size:10px;color:#fff;background:rgba(0,0,0,0.52);padding:1px 8px;border-radius:999px;letter-spacing:.4px}
+.wp-crop-preview{width:100%;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:#000;overflow:hidden}
+.wp-crop-preview canvas{width:100%;height:100%;display:block}
+
+/* Per-App Contextual Adaptations */
+.adapt-card{display:flex;flex-direction:column;gap:8px;padding:13px;border-radius:11px;background:#16161a;border:1px solid var(--line)}
+.adapt-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.adapt-strip{padding:7px 10px;border-radius:8px;background:#000;border:1px solid #292930;color:#e5e5ea;font-size:11.5px;font-family:-apple-system,sans-serif}
+
+/* Pet Plugin & Workshop */
+.pet-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pet-card{display:flex;flex-direction:column;gap:5px;padding:11px 12px;border-radius:11px;background:#16161a;border:1px solid var(--line);cursor:pointer}
+.pet-card.active{border-color:var(--blue);background:#0a84ff16}
+.pet-card-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pet-title{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+.pet-tag{font-size:10px;padding:1px 7px;border-radius:999px;background:var(--panel2);color:var(--sub);border:1px solid var(--line)}
+.pet-card.active .pet-tag{background:#0a84ff33;color:#7ec0ff;border-color:#0a84ff66}
+.pet-desc{font-size:11px;color:var(--sub);line-height:1.4}
+.pet-workshop{display:none;margin-bottom:12px;padding:12px;background:#16161a;border:1px solid #0a84ff66;border-radius:11px}
+.pet-workshop.open{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}
+.pet-workshop input{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:7px;color:var(--text);padding:5px 8px;font-size:11.5px;outline:none}
+.pet-workshop label{display:flex;flex-direction:column;gap:4px;color:var(--sub);font-size:11px}
+
+/* Haptic Tuner & System Debug */
+.tuner-box{margin:6px 0;padding:8px 10px;background:#16161a;border:1px solid var(--line);border-radius:9px;font-size:11px;display:none}
+.tuner-box.open{display:block}
+.tuner-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0}
+.tuner-row input[type="range"]{width:120px;accent-color:var(--blue)}
+#capsuleStage{display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px;background:#111114;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:8px}
+.live-capsule{display:flex;align-items:center;gap:9px;min-width:172px;height:36px;padding:0 12px;border-radius:18px;background:#293235;border:1px solid #3b4649}
+.live-capsule.empty{opacity:.38;border-style:dashed;background:transparent}
+.live-capsule .glyph{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:var(--blue);color:#fff;font-size:12px;font-weight:700}
+.live-capsule.media .glyph{background:var(--green);color:#102a18}
+.live-capsule.critical_hardware .glyph{background:var(--orange);color:#2b1a00}
+.live-capsule .cap-text{min-width:0;flex:1}
+.live-capsule .cap-kind{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-capsule .cap-source{font-size:9.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.plugin-grid{display:grid;grid-template-columns:minmax(240px,.85fr) minmax(320px,1.4fr);gap:12px}
+.plugin-sub{background:#16161a;border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+.source-row{display:grid;grid-template-columns:1fr 44px 64px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #26262c;font-size:11px}
+.source-row:last-child{border-bottom:0}
+.source-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.source-kind{display:block;color:var(--sub);font-size:9.5px}
+.source-weight{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;text-align:right}
+.slot-assigned{color:var(--green);text-align:right}.slot-waiting{color:var(--sub);text-align:right}
+#eventStream{height:132px;overflow:auto;white-space:pre-wrap;word-break:break-word;color:#b7c7ce;background:#0e0f11;border-radius:7px;padding:8px;font:10px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}
+.account-pill{display:flex;align-items:center;gap:8px;padding:7px 9px;margin:2px 0 6px;border-radius:10px;background:#1c1d23;border:1px solid var(--line);cursor:pointer;text-align:left;width:100%;color:var(--text);transition:border-color .15s,background .15s}
+.account-pill:hover{border-color:#0a84ff88;background:#22242d}
+.account-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#0a84ff,#5e5ce6);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex:none;object-fit:cover}
+.account-meta{min-width:0;flex:1}
+.account-meta strong{display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.account-meta span{display:block;font-size:10px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auth-tabs{display:inline-flex;gap:4px;padding:3px;border-radius:9px;background:#14151a;border:1px solid var(--line);margin-bottom:10px}
+.auth-tab{padding:4px 10px;border-radius:7px;border:none;background:transparent;color:var(--sub);font-size:11.5px;cursor:pointer}
+.auth-tab.active{background:#0a84ff26;color:#fff;font-weight:600}
+.auth-input{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:7px 10px;font-size:12px;outline:none;margin-bottom:8px}
+.auth-input:focus{border-color:var(--blue)}
+#save{width:100%;background:var(--blue);color:#fff;border:none;border-radius:9px;padding:9px;font-size:12.5px;font-weight:600;cursor:pointer}
+#revert{width:100%;margin-top:8px;background:#2f2f36;color:var(--text);border:1px solid #44444e;border-radius:9px;padding:8px;font-size:12px;cursor:pointer}
+#status{margin-top:8px;font-size:11.5px;color:var(--sub);min-height:16px}
+#status.ok{color:var(--green)}#status.err{color:#ff453a}
+</style>
+</head>
+<body>
+
+<aside class="nav" aria-label="TouchBar OS 导航">
+  <div class="brand">
+    <div style="display:flex;align-items:center;gap:9px">
+      <img src="/logo.png" alt="TouchBar OS" style="width:32px;height:32px;border-radius:8px;flex:none;box-shadow:0 3px 10px rgba(0,0,0,0.45)">
+      <div>
+        <h1 style="line-height:1.15">TouchBar OS</h1>
+        <span class="mtmr-tag" title="基于开源项目 MTMR (MIT License) 深度二次开发" style="margin-top:3px">Based on MTMR · MIT</span>
+      </div>
+    </div>
+  </div>
+  <button class="account-pill" id="sidebarAccountBtn" title="管理账号登录与设置">
+    <span class="account-avatar" id="sidebarAvatarFallback">👤</span>
+    <img class="account-avatar" id="sidebarAvatarImg" alt="" style="display:none">
+    <span class="account-meta">
+      <strong id="sidebarAccountName">点击登录账号</strong>
+      <span id="sidebarAccountSub">GitHub Token · 云端设置</span>
+    </span>
+  </button>
+  <button class="nav-btn active" data-tab="workbench"><span class="nt">1:1 实时工作台</span><span class="ns">布局 · 情景 · 常用 Dock</span></button>
+  <button class="nav-btn" data-tab="appearance"><span class="nt">外观与壁纸</span><span class="ns">OLED 壁纸 · 亮度 · 间距</span></button>
+  <button class="nav-btn" data-tab="apps"><span class="nt">应用专属适配</span><span class="ns">浏览器 · 访达 · 视频条</span></button>
+  <button class="nav-btn" data-tab="pets"><span class="nt">互动桌宠工坊</span><span class="ns">实体切换 · 事件 · 创作</span></button>
+  <button class="nav-btn" data-tab="haptics"><span class="nt">触感与手势</span><span class="ns">波形调校 · 右侧滑选键</span></button>
+  <button class="nav-btn" data-tab="system"><span class="nt">账号与系统设置</span><span class="ns">登录 · 备份 · 调试/赞助</span></button>
+
+  <div class="nav-footer">
+    <span class="sync-pill live" id="liveSyncBadge"><span class="sync-dot"></span><span id="liveSyncText">已连接 · 自动热同步</span></span>
+    <span style="font-size:10px;color:var(--sub);padding:0 4px">v2.1 · 零重启毫秒级热同步</span>
+  </div>
+</aside>
+
+<div class="workspace">
+  <!-- Global Sticky 1:1 Touch Bar Mirror -->
+  <div class="sticky-stage" aria-label="1:1 主 Touch Bar 实时镜像">
+    <div class="stage-header">
+      <h2>主 TOUCH BAR · 1:1 实时镜像</h2>
+      <span class="stage-badge ok" id="touchBarState">等待连接</span>
+      <span class="stage-badge" id="mediaSyncState">音乐未播放（自动隐藏）</span>
+      <div class="profile-strip" id="profileStrip"></div>
+    </div>
+    <div class="hardware-deck">
+      <div class="hw-esc" aria-hidden="true">esc</div>
+      <div id="barSimulator" aria-label="1:1 可拖拽的主 Touch Bar 实时镜像">
+        <div id="barWallpaperLayer" aria-hidden="true"></div>
+        <div class="layout-zone" id="zoneLeft" data-align="left"></div>
+        <div class="layout-zone" id="zoneCenter" data-align="center"></div>
+        <div class="layout-zone" id="zoneRight" data-align="right"></div>
+        <div id="barBrightnessOverlay" aria-hidden="true"></div>
+      </div>
+      <div class="hw-touchid" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <div class="tab-scroll">
+    <!-- TAB 1: WORKBENCH -->
+    <div class="tab-pane active" id="tab-workbench">
+      <div id="layoutInspector">
+        <span id="selectedLayoutName">点选上方 1:1 Touch Bar 任意组件</span>
+        <select class="select" id="layoutAlign"><option value="left">左侧</option><option value="center">中间</option><option value="right">右侧</option></select>
+        <input id="layoutWidth" type="range" min="24" max="600" value="54">
+        <span id="layoutWidthValue">自动</span>
+        <button class="btn-mini" id="layoutAuto">自动宽度</button>
+        <span style="color:var(--sub);font-size:11px">拖拽或调节宽度即刻热同步</span>
+      </div>
+      <div class="grid-2">
+        <section class="card">
+          <h2>应用程序（拖入右侧常用列表）</h2>
+          <input id="search" placeholder="搜索本机应用…">
+          <div id="applist"></div>
+        </section>
+        <section class="card">
+          <h2>「常用 Dock」与「右侧长按左滑抽屉」应用集合</h2>
+          <div id="touchbar" class="empty"></div>
+          <p style="color:var(--sub);font-size:11.5px;margin-top:10px">拖动排序 / 悬停点 × 移除。该列表同时供给左侧「常用」展开 Dock 及最右侧边缘键「长按向左拖动」快速切换抽屉。</p>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 2: APPEARANCE & WALLPAPER -->
+    <div class="tab-pane" id="tab-appearance">
+      <section class="card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+          <h2 style="margin:0">OLED 壁纸 · 独立亮度 · 贴合间距</h2>
+          <span id="appearanceStatus" style="margin-left:auto;font-size:11.5px;color:var(--sub)">修改即刻热同步到实体 Touch Bar</span>
+        </div>
+        <div class="slider-row">
+          <label><span>Touch Bar 亮度</span><input id="tbBrightness" type="range" min="15" max="100" step="1" value="100"><span id="tbBrightnessVal" style="min-width:38px;color:var(--sub)">100%</span></label>
+          <label><span>壁纸透明度</span><input id="wpOpacity" type="range" min="12" max="100" step="1" value="58"><span id="wpOpacityVal" style="min-width:38px;color:var(--sub)">58%</span></label>
+          <label><span>胶囊与 Dock 间距</span><input id="dockGapRange" type="range" min="0" max="16" step="1" value="3"><span id="dockGapVal" style="min-width:34px;color:var(--sub)">3 pt</span></label>
+          <button class="btn-primary" id="wpUploadBtn" style="margin-left:auto">🖼 上传本地图片壁纸</button>
+          <input id="wpFileInput" type="file" accept="image/*" style="display:none">
+        </div>
+        <div class="row-item" style="margin-bottom:10px">
+          <div><strong>禁用苹果 Touch Bar 自动黑屏</strong><small>主屏幕亮屏期间保持 Touch Bar 常亮不暗屏，电脑锁屏/息屏时自动随系统休眠</small></div>
+          <button class="sw" id="preventTouchBarSleep" role="switch" aria-checked="true"></button>
+        </div>
+        <div class="wp-dropzone" id="wpDropzone">
+          <div style="font-size:12px;color:var(--sub)">可将任意本地图片（JPG / PNG / HEIC / WebP）<strong style="color:var(--text)">直接拖拽到这里</strong>，或点上方按钮选择并裁剪 33:1 专属取景带</div>
+          <button class="btn-mini" id="wpOpenCropBtn">✂ 选择 / 裁剪壁纸</button>
+        </div>
+        <div class="wp-cropper" id="wpCropper">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px">
+            <strong>✂ Touch Bar 33:1 专属取景裁剪器</strong>
+            <span style="color:var(--sub);font-size:11px">在图上上下拖动或调滑块，挑选最美的一条画面</span>
+          </div>
+          <div class="wp-crop-stage" id="wpCropStage">
+            <img id="wpCropImg" alt="壁纸预览">
+            <div class="wp-crop-band" id="wpCropBand"><span>Touch Bar 1004 × 30 实时取景带</span></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:11.5px">
+            <label style="display:inline-flex;align-items:center;gap:6px">纵向位置 <input id="wpCropY" type="range" min="0" max="100" value="50" style="width:130px;accent-color:var(--blue)"><span id="wpCropYVal" style="min-width:34px;color:var(--sub)">50%</span></label>
+            <label style="display:inline-flex;align-items:center;gap:6px">缩放 <input id="wpCropZoom" type="range" min="100" max="240" value="100" style="width:110px;accent-color:var(--blue)"><span id="wpCropZoomVal" style="min-width:38px;color:var(--sub)">100%</span></label>
+            <div style="margin-left:auto;display:flex;gap:8px">
+              <button class="btn-mini" id="wpCropCancel">取消</button>
+              <button class="btn-primary" id="wpCropApply">✓ 裁剪并应用到 Touch Bar</button>
+            </div>
+          </div>
+          <div class="wp-crop-preview" title="即将同步到实体 Touch Bar 的 2008×60 视网膜壁纸预览">
+            <canvas id="wpCropCanvas" width="1004" height="30"></canvas>
+          </div>
+        </div>
+        <div class="wallpaper-grid" id="wallpaperGrid"></div>
+      </section>
+    </div>
+
+    <!-- TAB 3: PER-APP CONTEXTUAL ADAPTATIONS -->
+    <div class="tab-pane" id="tab-apps">
+      <section class="card">
+        <h2>应用专属动态 Touch Bar（参考 Apple 原生 + BTT / AquaTouch）</h2>
+        <p style="color:var(--sub);font-size:11.5px;margin-bottom:12px">开启后，切换到对应前台软件时自动呈现该软件专属快捷条；最左侧常驻「⌂ 主栏」按钮，随时一键退回常驻主栏，绝不强占。</p>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="adapt-card">
+            <div class="adapt-top">
+              <div><strong>Safari / Chrome / Arc 浏览器条</strong><div style="font-size:11px;color:var(--sub)">自动适配 Safari、Chrome、Arc、Edge、Firefox、Brave</div></div>
+              <button class="sw" id="adaptBrowser" role="switch" aria-checked="false"></button>
+            </div>
+            <div class="adapt-strip">[⌂ 主栏]  [←] [→] [＋新建] [×关标签] [🔍地址栏] [↻刷新] [⏪-5s] [▶/❚❚] [⏩+5s] [⛶全屏]</div>
+          </div>
+          <div class="adapt-card">
+            <div class="adapt-top">
+              <div><strong>Finder 访达文件管理条</strong><div style="font-size:11px;color:var(--sub)">自动适配 macOS 访达，支持一键空格预览、视图切换与快速整理</div></div>
+              <button class="sw" id="adaptFinder" role="switch" aria-checked="false"></button>
+            </div>
+            <div class="adapt-strip">[⌂ 主栏]  [👁预览] [✎重命名] [📁新建夹] [⊞图标] [☰列表] [⫴分栏] [ℹ简介] [🗑废纸篓]</div>
+          </div>
+          <div class="adapt-card">
+            <div class="adapt-top">
+              <div><strong>B站 / 抖音 / IINA / VLC 视频播控条</strong><div style="font-size:11px;color:var(--sub)">看视频/短剧时提供大尺寸快退/播停/快进/音量/全屏控制</div></div>
+              <button class="sw" id="adaptVideo" role="switch" aria-checked="false"></button>
+            </div>
+            <div class="adapt-strip">[⌂ 主栏]  [⏪-5s] [▶/❚❚ 播放暂停] [⏩+5s] [🔇静音] [🔉音量-] [🔊音量+] [⛶全屏]</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 4: INTERACTIVE DESKTOP PETS -->
+    <div class="tab-pane" id="tab-pets">
+      <section class="card">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+          <h2 style="margin:0">TOUCH BAR 桌宠实体插件</h2>
+          <span class="plugin-badge">local.mtmr.touchbar-pets</span>
+          <span class="plugin-badge" id="petModeBadge">主 Touch Bar 模式</span>
+          <span id="petStatus" style="margin-left:auto;font-size:11.5px;color:var(--sub)">听歌自动戴耳机 · 低电量求充电 · 整点彩带报时</span>
+        </div>
+        <div class="slider-row">
+          <button class="btn-primary" id="petToggleModeBtn">切换到桌宠实体模式</button>
+          <button class="btn-mini" id="petFeedBtn">🍖 投喂宠物</button>
+          <button class="btn-mini" id="petCycleBtn">🐾 切换下一只</button>
+          <button class="btn-mini" id="petCelebrateBtn">🎉 彩带报时</button>
+          <button class="btn-mini" id="petWorkshopBtn">＋ 创作自定义桌宠</button>
+          <button class="btn-mini" id="petOpenDirBtn">📂 插件目录</button>
+          <label style="margin-left:auto"><span>闲置自动进入</span><button class="sw" id="petEnabled" role="switch" aria-checked="true"></button></label>
+          <label><span>闲置时长</span><input id="petIdleRange" type="range" min="5" max="180" step="5" value="30"><span id="petIdleLabel" style="min-width:42px;color:var(--sub)">30 秒</span></label>
+        </div>
+        <div class="pet-workshop" id="petWorkshop">
+          <label>桌宠名称<input id="customPetName" placeholder="如：机甲小狐"></label>
+          <label>图标 Emoji<input id="customPetEmoji" value="🦊" maxlength="4"></label>
+          <label>喜爱零食<input id="customPetSnack" value="草莓" maxlength="8"></label>
+          <label>口头禅气泡<input id="customPetBubble" value="啾~" maxlength="10"></label>
+          <label style="grid-column:span 2">自定义 PNG 精灵图（可选）<input id="customPetFile" type="file" accept="image/*"></label>
+          <button class="btn-primary" id="customPetCreateBtn" style="grid-column:span 2;height:30px">保存并立刻部署到 Touch Bar</button>
+        </div>
+        <div class="pet-grid" id="petStoreGrid"></div>
+      </section>
+    </div>
+
+    <!-- TAB 5: HAPTICS & SMART GESTURES -->
+    <div class="tab-pane" id="tab-haptics">
+      <div class="grid-equal">
+        <section class="card">
+          <h2>物理按键级多脉冲触感与音效</h2>
+          <div class="row"><span>点击触感反馈（震动）</span><button class="sw" id="haptic" role="switch" aria-checked="true"></button></div>
+          <div class="row"><label for="strength">震动强度</label><select class="select" id="strength"><option value="1">轻</option><option value="2">中</option><option value="3">强</option></select></div>
+          <div class="row"><label for="hapticWaveform">按键手感波形</label>
+            <select class="select" id="hapticWaveform" style="width:142px">
+              <option value="standard">标准清脆</option>
+              <option value="mechanical">机械微动 · 双段</option>
+              <option value="overclocked">高强脉冲 · 双峰</option>
+              <option value="dial">滚轮刻度 · 轻柔</option>
+              <option value="custom">自定义双脉冲…</option>
+            </select>
+          </div>
+          <div class="tuner-box" id="hapticTunerBox">
+            <div class="tuner-row"><span>主脉冲 ID</span><input id="hapticP1" type="range" min="1" max="6" value="6"><span id="hapticP1Val">6</span></div>
+            <div class="tuner-row"><span>二段回弹 ID</span><input id="hapticP2" type="range" min="0" max="6" value="3"><span id="hapticP2Val">3</span></div>
+            <div class="tuner-row"><span>双峰延迟</span><input id="hapticDelay" type="range" min="6" max="35" value="14"><span id="hapticDelayVal">14ms</span></div>
+          </div>
+          <div class="row"><span>抬手轻回弹（机械键程）</span><button class="sw" id="hapticRelease" role="switch" aria-checked="false"></button></div>
+          <button id="previewHaptic" class="btn-mini" style="width:100%;margin:8px 0">试震当前波形手感</button>
+          <div class="row"><span>点击音效</span><button class="sw" id="sound" role="switch" aria-checked="false"></button></div>
+          <div class="row"><label for="soundName">提示音</label><select class="select" id="soundName"><option>Tink</option><option>Pop</option><option>Purr</option><option>Glass</option><option>Ping</option><option>Submarine</option></select></div>
+          <div class="row"><label for="soundVolume">音效音量</label><span id="volumeValue" style="color:var(--sub)">35%</span></div>
+          <input class="volume" id="soundVolume" type="range" min="0" max="100" value="35">
+          <button id="preview" class="btn-mini" style="width:100%;margin-top:6px">试听当前提示音</button>
+        </section>
+
+        <section class="card">
+          <h2>动态双胶囊 & 实验性右侧边缘端口</h2>
+          <div class="row">
+            <label for="quickEdgeAction">右侧边缘端口（默认关闭）</label>
+            <select class="select" id="quickEdgeAction" style="width:146px">
+              <option value="hidden">隐藏关闭（推荐默认）</option>
+              <option value="show-desktop">一键清屏回桌面</option>
+              <option value="hide-front-app">隐藏当前应用</option>
+              <option value="mission-control">调度中心</option>
+              <option value="switch-previous">切回上一应用</option>
+              <option value="custom-shortcut">执行快捷指令</option>
+            </select>
+          </div>
+          <div class="row" id="quickEdgeShortcutRow" style="display:none">
+            <label for="quickEdgeShortcut">快捷指令名称</label>
+            <input id="quickEdgeShortcut" placeholder="输入 Shortcuts 名称…" style="width:160px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;color:var(--text);padding:4px 8px;font-size:11.5px;outline:none">
+          </div>
+          <p style="font-size:11.5px;color:var(--sub);margin:6px 0 14px;line-height:1.5">✨ 智能手势：在最右侧实体小按键上 <strong>长按并向左拖动</strong>，立刻拉出次级常用应用抽屉，跟手滑动选定后松手即可瞬间切换目标应用。</p>
+          <h2 style="margin-top:8px">动态双胶囊</h2>
+          <div class="row"><span>灵动岛槽位 1 · 主状态</span><button class="sw" id="nowPlaying" role="switch" aria-checked="true"></button></div>
+          <div class="row"><span>灵动岛槽位 2 · 次状态</span><button class="sw" id="appActivity" role="switch" aria-checked="true"></button></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 6: ACCOUNT, SYSTEM SETTINGS, DIAGNOSTICS, ATTRIBUTION & SUPPORT -->
+    <div class="tab-pane" id="tab-system">
+      <section class="card" id="accountCard">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+          <h2 style="margin:0">账号登录与个人中心</h2>
+          <span class="plugin-badge" id="accountModeBadge">未登录 · 本地运行</span>
+        </div>
+
+        <div id="accountSignedInBox" style="display:none;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-radius:11px;background:#16171d;border:1px solid #30d15855">
+          <div style="display:flex;align-items:center;gap:12px;min-width:0">
+            <img id="accountProfileAvatar" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,0.2)">
+            <div style="min-width:0">
+              <div style="font-size:14px;font-weight:700" id="accountProfileName"></div>
+              <div style="font-size:11.5px;color:var(--sub)" id="accountProfileSub"></div>
+            </div>
+          </div>
+          <button class="btn-mini" id="accountLogoutBtn">退出登录</button>
+        </div>
+
+        <div id="accountLoginBox">
+          <div class="auth-tabs">
+            <button class="auth-tab active" data-auth-mode="github">GitHub Token 登录（零服务器 · 推荐）</button>
+            <button class="auth-tab" data-auth-mode="email">邮箱验证码登录（自有服务器）</button>
+          </div>
+
+          <div id="authPaneGithub">
+            <p style="font-size:11.5px;color:var(--sub);margin-bottom:8px;line-height:1.5">
+              无需服务器！粘贴你的 GitHub Personal Access Token（仅本机 <code>0600</code> 权限保存），直连 GitHub 官方 API 校验身份并同步头像与用户名。
+            </p>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input class="auth-input" id="ghTokenInput" type="password" placeholder="粘贴 GitHub Token（ghp_... 或 github_pat_...）" style="margin-bottom:0;flex:1">
+              <button class="btn-primary" id="ghLoginBtn" style="white-space:nowrap">验证并登录</button>
+            </div>
+          </div>
+
+          <div id="authPaneEmail" style="display:none">
+            <p style="font-size:11.5px;color:var(--sub);margin-bottom:8px;line-height:1.5">
+              邮箱/短信验证码登录需要接入你的云端后端服务。填好自有服务器 API 地址后即可发送验证码登录并保存云端密码。
+            </p>
+            <input class="auth-input" id="cloudServerUrl" placeholder="自有云端服务器 API 地址（例如 https://api.yourdomain.com）">
+            <div style="display:flex;gap:8px;margin-bottom:8px">
+              <input class="auth-input" id="emailLoginInput" type="email" placeholder="输入邮箱地址…" style="margin-bottom:0;flex:1">
+              <button class="btn-mini" id="sendEmailCodeBtn" style="white-space:nowrap">发送验证码</button>
+            </div>
+            <div style="display:flex;gap:8px">
+              <input class="auth-input" id="emailCodeInput" placeholder="输入 6 位验证码…" style="margin-bottom:0;flex:1">
+              <input class="auth-input" id="emailPassInput" type="password" placeholder="设置登录密码…" style="margin-bottom:0;flex:1">
+            </div>
+          </div>
+          <div id="accountStatus" style="margin-top:8px;font-size:11.5px;color:var(--sub);min-height:16px"></div>
+        </div>
+      </section>
+
+      <div class="grid-equal">
+        <section class="card">
+          <h2>引擎控制、配置备份与还原</h2>
+          <p style="color:var(--sub);font-size:11.5px;margin-bottom:12px">所有日常改动均走毫秒级热同步；若遇到系统偶发卡顿，可在此强制重启 Touch Bar 引擎、导出完整配置备份或还原上次保存点。</p>
+          <button id="save">保存、应用并重启 MTMR</button>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="revert" style="margin-top:0;flex:1">还原到上次重启保存点</button>
+            <button id="exportBackupBtn" class="btn-mini" style="flex:1">⬇ 导出配置备份 JSON</button>
+          </div>
+          <div id="status"></div>
+        </section>
+        <section class="card">
+          <h2>开源致谢 · 赞助支持 · Pro 预留</h2>
+          <p style="font-size:12px;line-height:1.6;margin-bottom:8px"><strong>TouchBar OS</strong> 基于开源项目 <strong>MTMR (My TouchBar My Rules)</strong>（Anton Palgunov & 社区贡献者，MIT License）深度定制优化，完整保留原作者版权声明。</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <span class="plugin-badge" style="color:#7ec0ff;border-color:#0a84ff55">核心版：永久免费开源</span>
+            <span class="plugin-badge" style="color:#ffd60a;border-color:#ffd60a55">赞助 / 爱发电 / Pro 扩展位已就绪</span>
+          </div>
+        </section>
+      </div>
+
+      <section class="card" aria-label="实时双胶囊插件">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+          <h2 id="pluginName" style="margin:0">实时双胶囊</h2>
+          <span class="plugin-badge" id="pluginVersion">插件加载中</span>
+          <span id="pluginState" style="margin-left:auto;font-size:11.5px;color:var(--sub)">正在连接状态流…</span>
+        </div>
+        <div id="capsuleStage"></div>
+        <div class="plugin-grid">
+          <div class="plugin-sub">
+            <h2>来源 · 状态 · 权重 · 分配结果</h2>
+            <div id="sourceList"><div class="source-row"><span class="source-name">等待真实来源</span><span></span><span></span></div></div>
+          </div>
+          <div class="plugin-sub">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h2 style="margin:0">实时 JSON 状态流</h2><span id="streamRevision" style="font:10px ui-monospace,monospace;color:var(--sub)">revision —</span></div>
+            <pre id="eventStream">等待插件事件…</pre>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+let catalog=[], dock=[], layout=[], latestCapsules=null, previewAssets={icons:{},suppressed:[],labels:{},runningApps:[],media:{isPlaying:false}};
+let petSettings={enabled:true,idleSeconds:30,activePetID:"pixel-cat",affectionByPet:{}}, petCatalog=[], petRuntime={mode:"off",isActive:false,affection:1};
+let appearanceSettings={wallpaperID:"pure-oled",wallpaperOpacity:0.58,brightness:1.0,customWallpaperVersion:0,dockCapsuleSpacing:3,quickEdgeAction:"hidden",quickEdgeShortcutName:"",adaptBrowser:false,adaptFinder:false,adaptVideo:false,preventTouchBarSleep:true};
+let accountState={loggedIn:false,provider:"",login:"",name:"",email:"",avatarUrl:"",htmlUrl:"",tokenHint:"",serverEndpoint:""};
+let wallpaperPresets=[], hasCustomWallpaper=false, profilesList=[];
+let selectedLayoutID=null, lastVisualDigest="", syncTimer=null, syncInFlight=false, syncQueued=false;
+let haptic=true, hapticStrength=2, hapticRelease=false, hapticWaveform="standard", hapticCustomPrimaryID=6, hapticCustomSecondaryID=3, hapticCustomDelayMs=14;
+let sound=false, soundName="Tink", soundVolume=.35, nowPlaying=true, appActivity=true, saved={};
+
+// Sidebar Tab Navigation
+document.querySelectorAll(".nav-btn[data-tab]").forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".tab-pane").forEach(p=>p.classList.remove("active"));
+    btn.classList.add("active");
+    const pane=$("#tab-"+btn.dataset.tab);
+    if(pane)pane.classList.add("active");
+  };
+});
+
+const nameOf=id=>{const a=catalog.find(a=>a.bundleId===id);return a?a.name:id.split(".").pop()};
+const iconOf=id=>{const a=catalog.find(a=>a.bundleId===id);return a&&a.hasIcon?"/icon/"+id+".png":null};
+const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const capsuleKind={media:"媒体播放",activity:"实时活动",critical_hardware:"重要硬件",secondary_hardware:"次级状态",empty:"空位"};
+const capsuleGlyph={media:"♪",activity:"●",critical_hardware:"◉",secondary_hardware:"≡",empty:"·"};
+const layoutNames={group:"分组",staticButton:"快捷按钮",nowPlayingActivity:"灵动岛 1",appActivity:"灵动岛 2",musicCapsule:"播放胶囊",dock:"中央 Dock",weather:"天气",timeButton:"时间",brightness:"亮度",volume:"音量",mute:"静音",nightShift:"夜览",darkMode:"深色模式",close:"关闭",battery:"电量",music:"音乐"};
+const layoutGlyphs={group:"▦",staticButton:"●",musicCapsule:"▶",dock:"▥",weather:"☀",timeButton:"00:00",brightness:"☀",volume:"🔊",mute:"🔇",nightShift:"☾",darkMode:"◐",close:"×",battery:"▰",music:"♪"};
+const isCapsuleType=type=>type==="nowPlayingActivity"||type==="appActivity";
+const selectedLayout=()=>layout.find(item=>item.id===selectedLayoutID);
+
+function currentClockText(){const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+
+function resolveIslandMusicModes(){
+  const media=previewAssets.media||{}, state=latestCapsules?.state||{};
+  const hasCritical=Boolean(state.access?.attributions?.some(a=>a.isActive&&["mic","microphone","cam","camera"].includes((a.service||"").toLowerCase())));
+  if(media.isPlaying||media.isRetainedAfterPause){
+    const hasNonMedia=(state.activity&&!state.activity.isMediaActivity)||(state.computerActivity&&!state.computerActivity.isMediaActivity);
+    return (hasCritical||hasNonMedia)?{primary:"standard",secondary:"musicCompact"}:{primary:"musicMerged",secondary:"collapsedByMerge"};
+  }
+  const act=state.activity;
+  if(act&&act.origin==="remote"&&act.lifecycle==="active"&&(act.title||!(act.sourceBundleIdentifier||"").toLowerCase().startsWith("mediaremoteagen"))){
+    return hasCritical?{primary:"standard",secondary:"remoteIPhoneCompact"}:{primary:"remoteIPhoneMerged",secondary:"collapsedByMerge"};
+  }
+  return {primary:"standard",secondary:"standard"};
+}
+
+function buildPayload(){
+  return {persistent:dock,layout,haptic,hapticStrength,hapticRelease,hapticWaveform,hapticCustomPrimaryID,hapticCustomSecondaryID,hapticCustomDelayMs,sound,soundName,soundVolume,nowPlaying,appActivity};
+}
+function setLiveBadge(mode, text){$("#liveSyncBadge").className="sync-pill "+mode;$("#liveSyncText").textContent=text}
+function scheduleLiveSync(){setLiveBadge("syncing","正在热同步…");if(syncTimer)clearTimeout(syncTimer);syncTimer=setTimeout(runLiveSync,160)}
+
+async function runLiveSync(){
+  if(syncInFlight){syncQueued=true;return}
+  syncInFlight=true;syncQueued=false;
+  try{
+    const r=await fetch("/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(buildPayload())}).then(r=>r.json());
+    if(r.ok){setLiveBadge("live","已实时热同步 ✓");$("#status").className="ok";$("#status").textContent="已实时同步到实体 Touch Bar"}
+    else{setLiveBadge("err","同步失败")}
+  }catch(e){setLiveBadge("err","同步异常")}
+  finally{syncInFlight=false;if(syncQueued)runLiveSync()}
+}
+
+function renderLayout(){
+  for(const zone of document.querySelectorAll(".layout-zone"))zone.innerHTML="";
+  const suppressedSet=new Set(previewAssets.suppressed||[]);
+  const visibleEntries=layout.filter(entry=>!suppressedSet.has(entry.id));
+  if(visibleEntries.length&&!visibleEntries.some(item=>item.id===selectedLayoutID))selectedLayoutID=visibleEntries[0].id;
+  const modes=resolveIslandMusicModes(), media=previewAssets.media||{};
+  const posterCSS=media.posterBase64?`background-image:url(data:image/jpeg;base64,${media.posterBase64})`:"";
+  const mediaBadge=$("#mediaSyncState");
+  if(media.isPlaying){mediaBadge.className="stage-badge playing";mediaBadge.textContent=`正在播放：${media.appName||"媒体"}${media.title?" · "+media.title:""}`}
+  else if(media.isRetainedAfterPause){mediaBadge.className="stage-badge playing";mediaBadge.textContent=`已暂停（停留 ${media.retentionRemaining||10}s）`}
+  else if(media.isRunning||(media.runningPlayers&&media.runningPlayers.length)){mediaBadge.className="stage-badge ok";mediaBadge.textContent=`后台音源待命（点 ♫ 切歌与拖进度）`}
+  else{mediaBadge.className="stage-badge";mediaBadge.textContent="音乐未播放（自动隐藏）"}
+
+  function buildNode(entry){
+    const item=document.createElement("div");
+    item.className="layout-item"+(entry.id===selectedLayoutID?" selected":"")+(entry.type==="dock"?" dock-entry":"");
+    item.draggable=true;item.dataset.id=entry.id;
+    if(entry.type==="dock"){
+      const apps=(previewAssets.runningApps&&previewAssets.runningApps.length)?previewAssets.runningApps:dock.slice(0,7).map(bid=>({bundleId:bid,name:nameOf(bid),hasIcon:Boolean(iconOf(bid))}));
+      const widthStyle=entry.width?`width:${entry.width}px;max-width:${entry.width}px`:"max-width:100%";
+      const iconsHTML=apps.map((a,i)=>{const ic=a.hasIcon?`/icon/${a.bundleId}.png`:iconOf(a.bundleId);return `<span class="tb-dock-app${i===0?" front":""}" title="${escapeHTML(a.name||a.bundleId)}">${ic?`<img src="${ic}" alt="">`:`<span class="ph" style="width:20px;height:20px;border-radius:4px"></span>`}<span class="tb-dot"></span></span>`}).join("");
+      item.style.maxWidth="100%";item.innerHTML=`<div class="tb-dock-tray" style="${widthStyle}">${iconsHTML}</div>`;
+    }else if(isCapsuleType(entry.type)){
+      const slotName=entry.type==="nowPlayingActivity"?"primary":"secondary", slotMode=modes[slotName];
+      if(slotMode==="collapsedByMerge"){item.classList.add("collapsed")}
+      else if(slotMode==="remoteIPhoneMerged"||slotMode==="remoteIPhoneCompact"){
+        const merged=slotMode==="remoteIPhoneMerged", w=merged?156:76, act=latestCapsules?.state?.activity||{};
+        item.innerHTML=`<span class="tb-capsule iphone-remote" style="--item-w:${w}px"><span class="tb-iphone-badge">iPhone</span>${merged?`<span class="tb-track-title">${escapeHTML(act.title||"iPhone 正在播放")}</span>`:""}<span class="tb-pause-pill">📱</span></span>`;
+      }else if(slotMode==="musicMerged"||slotMode==="musicCompact"){
+        const merged=slotMode==="musicMerged", w=merged?156:76;
+        const thumbHTML=merged&&media.posterBase64?`<img class="tb-poster-thumb" src="data:image/jpeg;base64,${media.posterBase64}" alt="">`:"";
+        item.innerHTML=`<span class="tb-capsule music-poster${media.isPlaying?"":" paused"}" style="--item-w:${w}px;${posterCSS}">${thumbHTML}<span class="tb-eq"><i></i><i></i><i></i><i></i></span>${merged?`<span class="tb-track-title">${escapeHTML(media.title||media.appName||"正在播放")}</span>`:""}<span class="tb-pause-pill">${media.isPlaying?"❚❚":"▶"}</span></span>`;
+      }else{
+        const slot=latestCapsules?.slots?.find(v=>v.slot===slotName), kind=slot?.kind||"empty", w=entry.width||(kind==="media"||kind==="activity"?54:46);
+        const inner=kind==="critical_hardware"?`<span>🎙</span>`:(kind==="secondary_hardware"?`<span>≡</span><span>${(latestCapsules?.state?.access?.attributions?.length)||1}</span>`:(kind==="media"||kind==="activity"?`<span>▶</span><span class="cap-ring"></span>`:`<span>·</span>`));
+        item.innerHTML=`<span class="tb-capsule ${escapeHTML(kind)}" style="--item-w:${w}px">${inner}</span>`;
+      }
+    }else if(entry.type==="timeButton"){item.innerHTML=`<span class="tb-face tb-time">${currentClockText()}</span>`}
+    else if(entry.type==="weather"){item.innerHTML=`<span class="tb-face tb-weather">☀ 18°</span>`}
+    else{
+      const iconData=previewAssets.icons?.[entry.id], w=Math.max(28,Number(entry.width)||42);
+      item.innerHTML=`<span class="tb-face" style="--item-w:${w}px">${iconData?`<img class="tb-icon" src="${iconData}" alt="">`:escapeHTML(previewAssets.labels?.[entry.id]||layoutGlyphs[entry.type]||"▪")}</span>`;
+    }
+    item.title=`${layoutNames[entry.type]||entry.type} · ${entry.align}`;
+    item.onclick=()=>{selectedLayoutID=entry.id;renderLayout()};
+    item.ondragstart=e=>{e.dataTransfer.setData("text/mtmr-layout",entry.id);e.dataTransfer.effectAllowed="move";item.classList.add("dragging")};
+    item.ondragend=()=>item.classList.remove("dragging");
+    return item;
+  }
+
+  const leftE=visibleEntries.filter(e=>e.align==="left"), centerE=visibleEntries.filter(e=>e.align==="center"), rightE=visibleEntries.filter(e=>e.align==="right");
+  const dockIdx=centerE.findIndex(e=>e.type==="dock");
+  if(dockIdx>=0&&centerE.every((e,i)=>i===dockIdx||isCapsuleType(e.type))){
+    const oL=[...leftE], lF=[], oR=[...rightE], rF=[];
+    while(oL.length&&isCapsuleType(oL[oL.length-1].type))lF.unshift(oL.pop());
+    while(oR.length&&isCapsuleType(oR[0].type))rF.push(oR.shift());
+    const zL=$("#zoneLeft"), zC=$("#zoneCenter"), zR=$("#zoneRight");
+    oL.forEach(e=>zL.appendChild(buildNode(e)));
+    const cluster=document.createElement("div");
+    cluster.className="tb-dock-cluster";
+    cluster.style.setProperty("--dock-gap",(Number(appearanceSettings.dockCapsuleSpacing??3))+"px");
+    [...lF,...centerE.slice(0,dockIdx),centerE[dockIdx],...centerE.slice(dockIdx+1),...rF].forEach(e=>cluster.appendChild(buildNode(e)));
+    zC.appendChild(cluster);
+    if(media.isRunning||(media.runningPlayers&&media.runningPlayers.length)){
+      const k=document.createElement("span");k.className="tb-media-key"+(media.isPlaying?" playing":"");k.textContent="♫";zR.appendChild(k);
+    }
+    oR.forEach(e=>zR.appendChild(buildNode(e)));
+    if((appearanceSettings.quickEdgeAction||"hidden")!=="hidden"){
+      const ek=document.createElement("span");ek.className="tb-edge-desktop-key";ek.title="右侧边缘扩展端口";ek.textContent="▭";zR.appendChild(ek);
+    }
+  }else{
+    visibleEntries.forEach(e=>(document.querySelector(`.layout-zone[data-align="${e.align}"]`)||$("#zoneCenter")).appendChild(buildNode(e)));
+  }
+  syncLayoutInspector();
+}
+
+function syncLayoutInspector(){
+  const entry=selectedLayout();
+  $("#selectedLayoutName").textContent=entry?(layoutNames[entry.type]||entry.type):"选择一个组件";
+  $("#layoutAlign").value=entry?.align||"center";$("#layoutAlign").disabled=!entry;
+  $("#layoutWidth").disabled=!entry;$("#layoutWidth").value=String(entry?.width||(entry?.type==="dock"?280:54));
+  $("#layoutWidthValue").textContent=entry?.width?entry.width+" pt":"自动";$("#layoutAuto").disabled=!entry;
+}
+function moveLayout(id,align,targetID){
+  const from=layout.findIndex(i=>i.id===id);if(from<0)return;
+  const [m]=layout.splice(from,1);m.align=align;
+  let idx=targetID?layout.findIndex(i=>i.id===targetID):layout.length;if(idx<0)idx=layout.length;
+  layout.splice(idx,0,m);selectedLayoutID=id;renderLayout();scheduleLiveSync();
+}
+document.querySelectorAll(".layout-zone").forEach(zone=>{
+  zone.addEventListener("dragover",e=>{if(e.dataTransfer.types.includes("text/mtmr-layout")){e.preventDefault();zone.classList.add("dragover")}});
+  zone.addEventListener("dragleave",()=>zone.classList.remove("dragover"));
+  zone.addEventListener("drop",e=>{e.preventDefault();zone.classList.remove("dragover");const id=e.dataTransfer.getData("text/mtmr-layout");if(id)moveLayout(id,zone.dataset.align,e.target.closest(".layout-item")?.dataset.id||null)});
+});
+$("#layoutAlign").onchange=e=>{const en=selectedLayout();if(en)moveLayout(en.id,e.target.value,null)};
+$("#layoutWidth").oninput=e=>{const en=selectedLayout();if(!en)return;en.width=Math.max(24,Math.min(600,+e.target.value));renderLayout();scheduleLiveSync()};
+$("#layoutAuto").onclick=()=>{const en=selectedLayout();if(!en)return;en.width=null;renderLayout();scheduleLiveSync()};
+
+function syncCapsuleLayout(){
+  for(const [type,enabled,id] of [["nowPlayingActivity",nowPlaying,"capsule-primary"],["appActivity",appActivity,"capsule-secondary"]]){
+    const idx=layout.findIndex(i=>i.type===type);
+    if(!enabled){if(idx>=0)layout.splice(idx,1);continue}
+    if(idx>=0){layout[idx].id=id;continue}
+    const di=layout.findIndex(i=>i.type==="dock");
+    layout.splice(di<0?layout.length:Math.max(0,di+(type==="appActivity"?1:0)),0,{id,type,align:type==="nowPlayingActivity"?"left":"right",width:null});
+  }
+  renderLayout();
+}
+
+function renderCapsulePlugin(s){
+  latestCapsules=s;
+  $("#pluginName").textContent=s.plugin.name;$("#pluginVersion").textContent="v"+s.plugin.version;
+  $("#pluginState").textContent=(s.running?"实时运行":"已加载")+" · "+s.status;
+  const r=s.touchBar||{}, synced=r.connected&&r.sessionID===s.sessionID&&Number(r.revision)===Number(s.revision);
+  $("#touchBarState").textContent=synced?"已同步 · r"+s.revision:"等待同步";
+  $("#touchBarState").className="stage-badge"+(synced?" ok":"");
+  $("#capsuleStage").innerHTML=s.slots.map(slot=>{const empty=slot.kind==="empty",lb=capsuleKind[slot.kind]||slot.kind;return `<div class="live-capsule ${escapeHTML(slot.kind)}"><span class="glyph">${capsuleGlyph[slot.kind]||"●"}</span><span class="cap-text"><span class="cap-kind">${empty?"等待状态":escapeHTML(lb)}</span><span class="cap-source">${empty?"空闲":escapeHTML(slot.title||slot.source)}</span></span></div>`}).join("");
+  $("#sourceList").innerHTML=s.sources.length?s.sources.map(src=>`<div class="source-row"><span class="source-name">${escapeHTML(src.source)}<span class="source-kind">${escapeHTML(capsuleKind[src.kind]||src.kind)} · ${escapeHTML(src.lifecycle)}</span></span><span class="source-weight">${src.priority}</span><span class="${src.selectedSlot?"slot-assigned":"slot-waiting"}">${src.selectedSlot?escapeHTML(src.selectedSlot):"等待"}</span></div>`).join(""):'<div class="source-row"><span class="source-name">当前没有活动来源</span><span></span><span></span></div>';
+  $("#streamRevision").textContent="revision "+s.revision;
+  $("#eventStream").textContent=s.recentEvents.slice(-30).map(e=>JSON.stringify({r:e.revision,event:e.event,source:e.source,detail:e.detail})).join("\n")||"等待插件事件…";
+}
+
+async function pollLive(){
+  try{
+    const [capR,assetR,petR]=await Promise.all([fetch("/api/capsules/state",{cache:"no-store"}),fetch("/api/preview-assets",{cache:"no-store"}),fetch("/api/pet",{cache:"no-store"})]);
+    if(capR.ok)renderCapsulePlugin(await capR.json());
+    if(assetR.ok)previewAssets=await assetR.json();
+    if(petR.ok){const pd=await petR.json();if(pd.settings)petSettings=pd.settings;if(pd.catalog)petCatalog=pd.catalog;if(pd.state)petRuntime=pd.state;renderPetStore()}
+    const d=JSON.stringify({s:latestCapsules?.slots?.map(x=>x.slot+x.kind),m:[previewAssets.media?.isRunning,previewAssets.media?.isPlaying,previewAssets.media?.isRetainedAfterPause,previewAssets.media?.artworkKey],r:(previewAssets.runningApps||[]).map(a=>a.bundleId),c:currentClockText()});
+    if(d!==lastVisualDigest){lastVisualDigest=d;renderLayout()}
+  }catch(e){}
+  finally{setTimeout(pollLive,900)}
+}
+
+function renderProfiles(){
+  const strip=$("#profileStrip");if(!strip)return;
+  strip.innerHTML=profilesList.map(p=>`<button class="profile-pill" data-prof-id="${escapeHTML(p.id)}">${escapeHTML(p.name)}</button>`).join("")+`<button class="profile-pill" id="saveProfileBtn" style="border-style:dashed;color:var(--sub)">＋ 保存情景</button>`;
+  strip.querySelectorAll("[data-prof-id]").forEach(btn=>{
+    btn.onclick=async()=>{
+      setLiveBadge("syncing","切换情景…");
+      const r=await fetch("/api/profiles/apply",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:btn.dataset.profId})}).then(r=>r.json());
+      if(r.ok){if(r.appearance)appearanceSettings=r.appearance;if(r.feedback){hapticWaveform=r.feedback.hapticWaveform||hapticWaveform;hapticStrength=r.feedback.hapticStrength||hapticStrength}if(r.layout&&r.layout.length)layout=r.layout;renderAppearance();syncFeedback();renderLayout();setLiveBadge("live","情景已切换 ✓")}
+    };
+  });
+  $("#saveProfileBtn").onclick=async()=>{
+    const name=window.prompt("为当前布局与壁纸情景命名：","我的自定义预设");if(!name||!name.trim())return;
+    const r=await fetch("/api/profiles/save",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:name.trim()})}).then(r=>r.json());
+    if(r.ok&&r.profiles){profilesList=r.profiles;renderProfiles();setLiveBadge("live","已保存情景 ✓")}
+  };
+}
+
+function applyAppearanceToSimulator(){
+  const wp=$("#barWallpaperLayer"), dim=$("#barBrightnessOverlay");if(!wp||!dim)return;
+  const wid=appearanceSettings.wallpaperID||"pure-oled";
+  if(wid==="pure-oled"){wp.style.backgroundImage="none";wp.style.opacity="0"}
+  else if(wid==="custom"&&hasCustomWallpaper){wp.style.backgroundImage=`url(/api/appearance/wallpaper-image?v=${appearanceSettings.customWallpaperVersion||0})`;wp.style.opacity=String(appearanceSettings.wallpaperOpacity)}
+  else{const pr=wallpaperPresets.find(p=>p.id===wid);wp.style.backgroundImage=pr?pr.css:"none";wp.style.opacity=String(appearanceSettings.wallpaperOpacity)}
+  dim.style.opacity=String((1-Math.max(.15,Math.min(1,Number(appearanceSettings.brightness)||1))).toFixed(3));
+}
+
+function renderAppearance(){
+  const br=Math.round((Number(appearanceSettings.brightness)||1)*100), op=Math.round((Number(appearanceSettings.wallpaperOpacity)||.58)*100), gp=Math.round(Number(appearanceSettings.dockCapsuleSpacing??3));
+  $("#tbBrightness").value=String(br);$("#tbBrightnessVal").textContent=br+"%";
+  $("#wpOpacity").value=String(op);$("#wpOpacityVal").textContent=op+"%";
+  $("#dockGapRange").value=String(gp);$("#dockGapVal").textContent=gp+" pt";
+  $("#quickEdgeAction").value=appearanceSettings.quickEdgeAction||"hidden";
+  $("#quickEdgeShortcut").value=appearanceSettings.quickEdgeShortcutName||"";
+  $("#quickEdgeShortcutRow").style.display=appearanceSettings.quickEdgeAction==="custom-shortcut"?"flex":"none";
+  $("#adaptBrowser").setAttribute("aria-checked",String(Boolean(appearanceSettings.adaptBrowser)));
+  $("#adaptFinder").setAttribute("aria-checked",String(Boolean(appearanceSettings.adaptFinder)));
+  $("#adaptVideo").setAttribute("aria-checked",String(Boolean(appearanceSettings.adaptVideo)));
+  $("#preventTouchBarSleep").setAttribute("aria-checked",String(appearanceSettings.preventTouchBarSleep!==false));
+  const grid=$("#wallpaperGrid");
+  if(grid){
+    const customBg=hasCustomWallpaper?`background-image:url(/api/appearance/wallpaper-image?v=${appearanceSettings.customWallpaperVersion||0})`:"background:linear-gradient(135deg,#2a2a32,#1b1b22)";
+    grid.innerHTML=wallpaperPresets.map(p=>`<div class="wp-card${appearanceSettings.wallpaperID===p.id?" active":""}" data-wp-id="${escapeHTML(p.id)}"><div class="wp-swatch" style="background-image:${p.css}"></div><div class="wp-name">${escapeHTML(p.name)}</div><div class="wp-sub">${escapeHTML(p.subtitle)}</div></div>`).join("")
+      +`<div class="wp-card${appearanceSettings.wallpaperID==="custom"?" active":""}" data-wp-id="custom"><div class="wp-swatch" style="${customBg}">${hasCustomWallpaper?"":"＋"}</div><div class="wp-name">自定义图片</div><div class="wp-sub">${hasCustomWallpaper?"已上传本地壁纸":"点击选择本地图"}</div></div>`;
+    grid.querySelectorAll(".wp-card[data-wp-id]").forEach(c=>{c.onclick=()=>{if(c.dataset.wpId==="custom"&&!hasCustomWallpaper){$("#wpFileInput").click();return}appearanceSettings.wallpaperID=c.dataset.wpId;renderAppearance();saveAppearanceSettings()}});
+  }
+  applyAppearanceToSimulator();
+}
+
+let appTimer=null;
+function scheduleAppearanceSync(){applyAppearanceToSimulator();if(appTimer)clearTimeout(appTimer);appTimer=setTimeout(saveAppearanceSettings,90)}
+async function saveAppearanceSettings(){
+  const r=await fetch("/api/appearance",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(appearanceSettings)}).then(r=>r.json());
+  if(r.ok){appearanceSettings=r.settings||appearanceSettings;hasCustomWallpaper=Boolean(r.hasCustomWallpaper);applyAppearanceToSimulator();$("#appearanceStatus").textContent="已实时热同步 ✓";$("#appearanceStatus").style.color="var(--green)"}
+}
+$("#tbBrightness").oninput=e=>{appearanceSettings.brightness=+e.target.value/100;$("#tbBrightnessVal").textContent=e.target.value+"%";scheduleAppearanceSync()};
+$("#wpOpacity").oninput=e=>{appearanceSettings.wallpaperOpacity=+e.target.value/100;$("#wpOpacityVal").textContent=e.target.value+"%";scheduleAppearanceSync()};
+$("#dockGapRange").oninput=e=>{appearanceSettings.dockCapsuleSpacing=+e.target.value;$("#dockGapVal").textContent=e.target.value+" pt";renderLayout();scheduleAppearanceSync()};
+$("#quickEdgeAction").onchange=e=>{appearanceSettings.quickEdgeAction=e.target.value;renderAppearance();renderLayout();saveAppearanceSettings()};
+$("#quickEdgeShortcut").onchange=e=>{appearanceSettings.quickEdgeShortcutName=e.target.value.trim();saveAppearanceSettings()};
+$("#adaptBrowser").onclick=()=>{appearanceSettings.adaptBrowser=!appearanceSettings.adaptBrowser;renderAppearance();saveAppearanceSettings()};
+$("#adaptFinder").onclick=()=>{appearanceSettings.adaptFinder=!appearanceSettings.adaptFinder;renderAppearance();saveAppearanceSettings()};
+$("#adaptVideo").onclick=()=>{appearanceSettings.adaptVideo=!appearanceSettings.adaptVideo;renderAppearance();saveAppearanceSettings()};
+$("#preventTouchBarSleep").onclick=()=>{appearanceSettings.preventTouchBarSleep=!(appearanceSettings.preventTouchBarSleep!==false);renderAppearance();saveAppearanceSettings()};
+$("#wpUploadBtn").onclick=()=>$("#wpFileInput").click();
+$("#wpOpenCropBtn").onclick=()=>$("#wpFileInput").click();
+
+let cropImageObj=null, cropPosY=0.5, cropZoom=1.0, cropDragging=false;
+function openWallpaperCropper(dataUrl){
+  const img=new Image();
+  img.onload=()=>{
+    cropImageObj=img; cropPosY=0.5; cropZoom=1.0;
+    $("#wpCropY").value="50"; $("#wpCropYVal").textContent="50%";
+    $("#wpCropZoom").value="100"; $("#wpCropZoomVal").textContent="100%";
+    $("#wpCropImg").src=dataUrl;
+    $("#wpCropper").classList.add("open");
+    renderWallpaperCrop();
+  };
+  img.src=dataUrl;
+}
+function renderWallpaperCrop(){
+  if(!cropImageObj)return;
+  const stage=$("#wpCropStage"), imgEl=$("#wpCropImg"), band=$("#wpCropBand");
+  const sw=stage.clientWidth||640, sh=stage.clientHeight||170;
+  const iw=cropImageObj.naturalWidth||1, ih=cropImageObj.naturalHeight||1;
+  const baseScale=Math.max(sw/iw, sh/ih)*cropZoom;
+  const dw=iw*baseScale, dh=ih*baseScale;
+  imgEl.style.width=dw+"px"; imgEl.style.height=dh+"px";
+  imgEl.style.left=((sw-dw)/2)+"px"; imgEl.style.top=((sh-dh)/2)+"px";
+  const bandH=Math.max(18, Math.round(sw*(30/1004)));
+  const bandTop=Math.round((sh-bandH)*cropPosY);
+  band.style.height=bandH+"px"; band.style.top=bandTop+"px";
+
+  const cv=$("#wpCropCanvas"), ctx=cv.getContext("2d");
+  const srcW=iw/cropZoom;
+  const srcH=Math.min(ih, srcW*(30/1004));
+  const sx=(iw-srcW)/2;
+  const sy=Math.max(0, Math.min(ih-srcH, (ih-srcH)*cropPosY));
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.drawImage(cropImageObj, sx, sy, srcW, srcH, 0, 0, cv.width, cv.height);
+}
+function loadWallpaperFile(file){
+  if(!file)return;
+  const rd=new FileReader();
+  rd.onload=()=>openWallpaperCropper(String(rd.result||""));
+  rd.readAsDataURL(file);
+}
+$("#wpFileInput").onchange=e=>{const f=e.target.files?.[0];if(f)loadWallpaperFile(f);e.target.value=""};
+const wpDz=$("#wpDropzone");
+wpDz.ondragover=e=>{e.preventDefault();wpDz.classList.add("over")};
+wpDz.ondragleave=()=>wpDz.classList.remove("over");
+wpDz.ondrop=e=>{e.preventDefault();wpDz.classList.remove("over");const f=e.dataTransfer?.files?.[0];if(f)loadWallpaperFile(f)};
+$("#wpCropY").oninput=e=>{cropPosY=(+e.target.value)/100;$("#wpCropYVal").textContent=e.target.value+"%";renderWallpaperCrop()};
+$("#wpCropZoom").oninput=e=>{cropZoom=(+e.target.value)/100;$("#wpCropZoomVal").textContent=e.target.value+"%";renderWallpaperCrop()};
+const cropStage=$("#wpCropStage");
+cropStage.onmousedown=e=>{cropDragging=true;const r=cropStage.getBoundingClientRect();cropPosY=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));const p=Math.round(cropPosY*100);$("#wpCropY").value=String(p);$("#wpCropYVal").textContent=p+"%";renderWallpaperCrop()};
+window.addEventListener("mousemove",e=>{if(!cropDragging)return;const r=cropStage.getBoundingClientRect();cropPosY=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));const p=Math.round(cropPosY*100);$("#wpCropY").value=String(p);$("#wpCropYVal").textContent=p+"%";renderWallpaperCrop()});
+window.addEventListener("mouseup",()=>{cropDragging=false});
+$("#wpCropCancel").onclick=()=>{$("#wpCropper").classList.remove("open");cropImageObj=null};
+$("#wpCropApply").onclick=async()=>{
+  if(!cropImageObj)return;
+  const out=document.createElement("canvas");out.width=2008;out.height=60;
+  const ctx=out.getContext("2d");
+  const iw=cropImageObj.naturalWidth||1, ih=cropImageObj.naturalHeight||1;
+  const srcW=iw/cropZoom, srcH=Math.min(ih, srcW*(30/1004));
+  const sx=(iw-srcW)/2, sy=Math.max(0, Math.min(ih-srcH, (ih-srcH)*cropPosY));
+  ctx.drawImage(cropImageObj, sx, sy, srcW, srcH, 0, 0, out.width, out.height);
+  const dataUrl=out.toDataURL("image/jpeg", 0.92);
+  $("#appearanceStatus").textContent="正在上传并同步壁纸…";
+  const r=await fetch("/api/appearance/wallpaper-upload",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({dataUrl})}).then(r=>r.json());
+  if(r.ok){
+    appearanceSettings=r.settings||appearanceSettings;hasCustomWallpaper=true;
+    $("#wpCropper").classList.remove("open");cropImageObj=null;
+    renderAppearance();
+    $("#appearanceStatus").textContent="自定义壁纸已裁剪并实时生效 ✓";$("#appearanceStatus").style.color="var(--green)";
+  }else{
+    $("#appearanceStatus").textContent="壁纸上传失败："+(r.error||"请重试");$("#appearanceStatus").style.color="#ff453a";
+  }
+};
+
+function renderPetStore(){
+  $("#petEnabled").setAttribute("aria-checked",String(petSettings.enabled));
+  $("#petIdleRange").value=String(petSettings.idleSeconds);$("#petIdleLabel").textContent=petSettings.idleSeconds+" 秒";
+  const act=Boolean(petRuntime.isActive);
+  $("#petModeBadge").textContent=petRuntime.mode==="entity"?"实体桌宠运行中":(petRuntime.mode==="idle"?"闲置桌宠运行中":"主 Touch Bar 模式");
+  $("#petToggleModeBtn").textContent=act?"切回主 Touch Bar":"切换到桌宠实体模式";
+  const affMap=petRuntime.affectionByPet||petSettings.affectionByPet||{};
+  $("#petStoreGrid").innerHTML=petCatalog.map(p=>{const on=p.id===petSettings.activePetID,aff=affMap[p.id]??1;return `<div class="pet-card${on?" active":""}" data-pet-id="${escapeHTML(p.id)}"><div class="pet-card-top"><span class="pet-title"><span>${p.emoji||"🐾"}</span><span>${escapeHTML(p.name)}</span></span><span class="pet-tag">${on?"当前实体":"♥ "+aff}</span></div><div class="pet-desc">${escapeHTML(p.subtitle||"")}</div><div style="font-size:10px;color:var(--sub)">亲密度 ♥ ${aff} · 零食：${escapeHTML(p.snackLabel||"零食")}</div></div>`}).join("");
+  document.querySelectorAll(".pet-card[data-pet-id]").forEach(c=>{c.onclick=()=>{petSettings.activePetID=c.dataset.petId;renderPetStore();savePetSettings()}});
+}
+async function savePetSettings(){const r=await fetch("/api/pet",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(petSettings)}).then(r=>r.json());if(r.ok&&r.state)petRuntime=r.state}
+$("#petEnabled").onclick=()=>{petSettings.enabled=!petSettings.enabled;renderPetStore();savePetSettings()};
+$("#petIdleRange").oninput=e=>{petSettings.idleSeconds=+e.target.value;renderPetStore();savePetSettings()};
+$("#petToggleModeBtn").onclick=async()=>{const n=!Boolean(petRuntime.isActive);await fetch("/api/pet/mode",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({active:n,activePetID:petSettings.activePetID})});petRuntime.isActive=n;petRuntime.mode=n?"entity":"off";renderPetStore()};
+$("#petFeedBtn").onclick=()=>fetch("/api/pet/feed",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+$("#petCycleBtn").onclick=()=>fetch("/api/pet/cycle",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+$("#petCelebrateBtn").onclick=()=>fetch("/api/pet/celebrate",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+$("#petOpenDirBtn").onclick=()=>fetch("/api/pet/open-dir",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+$("#petWorkshopBtn").onclick=()=>$("#petWorkshop").classList.toggle("open");
+let customPetImgData="";
+$("#customPetFile").onchange=e=>{const f=e.target.files?.[0];if(!f){customPetImgData="";return}const rd=new FileReader();rd.onload=()=>{customPetImgData=String(rd.result||"")};rd.readAsDataURL(f)};
+$("#customPetCreateBtn").onclick=async()=>{
+  const name=$("#customPetName").value.trim();if(!name)return;
+  const r=await fetch("/api/pet/create-custom",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,emoji:$("#customPetEmoji").value.trim()||"🐾",snackLabel:$("#customPetSnack").value.trim()||"小零食",speechBubble:$("#customPetBubble").value.trim()||"Hi~",imageDataUrl:customPetImgData})}).then(r=>r.json());
+  if(r.ok){petCatalog=r.catalog||petCatalog;petSettings=r.settings||petSettings;customPetImgData="";$("#customPetName").value="";$("#petWorkshop").classList.remove("open");renderPetStore()}
+};
+
+function renderApps(){
+  const q=$("#search").value.trim().toLowerCase(), list=$("#applist");list.innerHTML="";
+  catalog.filter(a=>!q||a.name.toLowerCase().includes(q)||a.bundleId.toLowerCase().includes(q)).forEach(a=>{
+    const el=document.createElement("div");el.className="app";el.draggable=true;
+    el.innerHTML=(a.hasIcon?`<img src="/icon/${a.bundleId}.png" alt="">`:`<span class="ph"></span>`)+`<span class="nm">${escapeHTML(a.name)}</span>`;
+    el.ondragstart=e=>{e.dataTransfer.setData("text/mtmr-new",a.bundleId);e.dataTransfer.effectAllowed="copy"};
+    list.appendChild(el);
+  });
+}
+function renderDock(){
+  const tb=$("#touchbar");tb.innerHTML="";tb.classList.toggle("empty",dock.length===0);
+  dock.forEach((id,i)=>{
+    const c=document.createElement("div");c.className="chip";c.draggable=true;const ic=iconOf(id);
+    c.innerHTML=(ic?`<img src="${ic}" alt="">`:`<span class="ph"></span>`)+`<span class="rm">×</span><span class="nm">${escapeHTML(nameOf(id))}</span>`;
+    c.querySelector(".rm").onclick=()=>{dock.splice(i,1);renderDock();scheduleLiveSync()};
+    c.ondragstart=e=>e.dataTransfer.setData("text/mtmr-move",String(i));
+    c.ondragover=e=>e.preventDefault();
+    c.ondrop=e=>{e.preventDefault();e.stopPropagation();const ni=e.dataTransfer.getData("text/mtmr-new"),mi=e.dataTransfer.getData("text/mtmr-move");if(ni&&!dock.includes(ni))dock.splice(i,0,ni);else if(mi!==""){const[rm]=dock.splice(+mi,1);dock.splice(i,0,rm)}renderDock();scheduleLiveSync()};
+    tb.appendChild(c);
+  });
+}
+const tb=$("#touchbar");
+tb.ondragover=e=>{e.preventDefault();tb.classList.add("over")};
+tb.ondragleave=()=>tb.classList.remove("over");
+tb.ondrop=e=>{e.preventDefault();tb.classList.remove("over");const ni=e.dataTransfer.getData("text/mtmr-new"),mi=e.dataTransfer.getData("text/mtmr-move");if(ni&&!dock.includes(ni))dock.push(ni);else if(mi!==""){const[rm]=dock.splice(+mi,1);dock.push(rm)}renderDock();scheduleLiveSync()};
+
+function syncFeedback(){
+  $("#haptic").setAttribute("aria-checked",String(haptic));$("#strength").value=String(hapticStrength);
+  $("#hapticWaveform").value=hapticWaveform;$("#hapticTunerBox").classList.toggle("open",hapticWaveform==="custom");
+  $("#hapticP1").value=String(hapticCustomPrimaryID);$("#hapticP1Val").textContent=String(hapticCustomPrimaryID);
+  $("#hapticP2").value=String(hapticCustomSecondaryID);$("#hapticP2Val").textContent=hapticCustomSecondaryID===0?"关":String(hapticCustomSecondaryID);
+  $("#hapticDelay").value=String(hapticCustomDelayMs);$("#hapticDelayVal").textContent=hapticCustomDelayMs+"ms";
+  $("#hapticRelease").setAttribute("aria-checked",String(hapticRelease));
+  $("#sound").setAttribute("aria-checked",String(sound));$("#soundName").value=soundName;
+  $("#soundVolume").value=String(Math.round(soundVolume*100));$("#volumeValue").textContent=Math.round(soundVolume*100)+"%";
+  $("#nowPlaying").setAttribute("aria-checked",String(nowPlaying));$("#appActivity").setAttribute("aria-checked",String(appActivity));
+}
+$("#haptic").onclick=()=>{haptic=!haptic;syncFeedback();scheduleLiveSync()};
+$("#strength").onchange=e=>{hapticStrength=+e.target.value;scheduleLiveSync()};
+$("#hapticWaveform").onchange=e=>{hapticWaveform=e.target.value;syncFeedback();scheduleLiveSync()};
+$("#hapticP1").oninput=e=>{hapticCustomPrimaryID=+e.target.value;syncFeedback();scheduleLiveSync()};
+$("#hapticP2").oninput=e=>{hapticCustomSecondaryID=+e.target.value;syncFeedback();scheduleLiveSync()};
+$("#hapticDelay").oninput=e=>{hapticCustomDelayMs=+e.target.value;syncFeedback();scheduleLiveSync()};
+$("#hapticRelease").onclick=()=>{hapticRelease=!hapticRelease;syncFeedback();scheduleLiveSync()};
+$("#previewHaptic").onclick=()=>fetch("/api/preview-haptic",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hapticStrength,hapticWaveform,hapticCustomPrimaryID,hapticCustomSecondaryID,hapticCustomDelayMs})});
+$("#sound").onclick=()=>{sound=!sound;syncFeedback();scheduleLiveSync()};
+$("#soundName").onchange=e=>{soundName=e.target.value;scheduleLiveSync()};
+$("#soundVolume").oninput=e=>{soundVolume=+e.target.value/100;syncFeedback();scheduleLiveSync()};
+$("#preview").onclick=()=>fetch("/api/preview-sound",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({soundName,soundVolume})});
+$("#nowPlaying").onclick=()=>{nowPlaying=!nowPlaying;syncFeedback();syncCapsuleLayout();scheduleLiveSync()};
+$("#appActivity").onclick=()=>{appActivity=!appActivity;syncFeedback();syncCapsuleLayout();scheduleLiveSync()};
+$("#save").onclick=async()=>{
+  const btn=$("#save"),st=$("#status");btn.disabled=true;st.textContent="正在重启并应用引擎…";
+  try{const r=await fetch("/api/save",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(buildPayload())}).then(r=>r.json());if(r.ok){st.className="ok";st.textContent="已保存并重启 ✓";saved={persistent:dock.slice(),layout:layout.map(i=>({...i})),haptic,hapticStrength,hapticRelease,hapticWaveform,sound,soundName,soundVolume,nowPlaying,appActivity}}else{st.className="err";st.textContent="失败："+r.error}}
+  catch(e){st.className="err";st.textContent=e.message}btn.disabled=false;
+};
+$("#revert").onclick=async()=>{
+  dock=saved.persistent.slice();layout=saved.layout.map(i=>({...i}));haptic=saved.haptic;hapticStrength=saved.hapticStrength;hapticRelease=Boolean(saved.hapticRelease);sound=saved.sound;soundName=saved.soundName;soundVolume=saved.soundVolume;nowPlaying=saved.nowPlaying;appActivity=saved.appActivity;
+  renderDock();renderLayout();syncFeedback();await runLiveSync();$("#status").className="ok";$("#status").textContent="已还原 ✓";
+};
+$("#search").oninput=renderApps;
+
+function renderAccount(){
+  const a=accountState||{};
+  const logged=Boolean(a.loggedIn);
+  $("#sidebarAccountName").textContent=logged?(a.name||a.login):"点击登录账号";
+  $("#sidebarAccountSub").textContent=logged?("@"+(a.login||"user")+" · GitHub 已认证"):"GitHub Token · 云端设置";
+  if(logged&&a.avatarUrl){
+    $("#sidebarAvatarImg").src=a.avatarUrl;$("#sidebarAvatarImg").style.display="block";$("#sidebarAvatarFallback").style.display="none";
+    $("#accountProfileAvatar").src=a.avatarUrl;
+  }else{
+    $("#sidebarAvatarImg").style.display="none";$("#sidebarAvatarFallback").style.display="flex";
+  }
+  $("#accountModeBadge").textContent=logged?`已登录 · GitHub (${a.tokenHint||"已验证"})`:"未登录 · 本地运行";
+  $("#accountSignedInBox").style.display=logged?"flex":"none";
+  $("#accountLoginBox").style.display=logged?"none":"block";
+  if(logged){
+    $("#accountProfileName").textContent=a.name||a.login;
+    $("#accountProfileSub").textContent=`@${a.login}${a.email?" · "+a.email:""} · Token ${a.tokenHint||""}`;
+  }
+  if(a.serverEndpoint)$("#cloudServerUrl").value=a.serverEndpoint;
+  if(a.email&&!logged)$("#emailLoginInput").value=a.email;
+}
+$("#sidebarAccountBtn").onclick=()=>{document.querySelector('.nav-btn[data-tab="system"]')?.click()};
+document.querySelectorAll(".auth-tab[data-auth-mode]").forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll(".auth-tab").forEach(b=>b.classList.toggle("active",b===btn));
+    const m=btn.dataset.authMode;
+    $("#authPaneGithub").style.display=m==="github"?"block":"none";
+    $("#authPaneEmail").style.display=m==="email"?"block":"none";
+  };
+});
+$("#ghLoginBtn").onclick=async()=>{
+  const tok=$("#ghTokenInput").value.trim(), st=$("#accountStatus");
+  if(!tok){st.style.color="#ff9f0a";st.textContent="请先粘贴 GitHub Token";return}
+  st.style.color="var(--sub)";st.textContent="正在连接 GitHub 官方 API 验证…";
+  try{
+    const r=await fetch("/api/account/github-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:tok})}).then(r=>r.json());
+    if(r.ok){accountState=r.account;renderAccount();$("#ghTokenInput").value="";st.style.color="var(--green)";st.textContent="GitHub 登录成功 ✓"}
+    else{st.style.color="#ff453a";st.textContent=r.error||"登录失败"}
+  }catch(e){st.style.color="#ff453a";st.textContent="网络异常："+e.message}
+};
+$("#accountLogoutBtn").onclick=async()=>{
+  const r=await fetch("/api/account/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}).then(r=>r.json());
+  if(r.ok){accountState=r.account;renderAccount();$("#accountStatus").style.color="var(--sub)";$("#accountStatus").textContent="已退出登录"}
+};
+$("#sendEmailCodeBtn").onclick=async()=>{
+  const st=$("#accountStatus");
+  st.style.color="var(--sub)";st.textContent="正在请求验证码…";
+  const r=await fetch("/api/account/email-code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({serverEndpoint:$("#cloudServerUrl").value.trim(),email:$("#emailLoginInput").value.trim()})}).then(r=>r.json());
+  st.style.color=r.ok?"var(--green)":"#ff9f0a";
+  st.textContent=r.ok?"验证码已发送，请查收邮箱 ✓":(r.error||"未配置服务器");
+};
+$("#exportBackupBtn").onclick=()=>{window.location.href="/api/config-backup"};
+
+async function boot(){
+  const [apps,state,assets,petData,appData,profData,accData]=await Promise.all([
+    fetch("/api/apps").then(r=>r.json()),fetch("/api/state").then(r=>r.json()),
+    fetch("/api/preview-assets").then(r=>r.json()).catch(()=>previewAssets),
+    fetch("/api/pet").then(r=>r.json()).catch(()=>({settings:petSettings,catalog:[]})),
+    fetch("/api/appearance").then(r=>r.json()).catch(()=>({settings:appearanceSettings,presets:[],hasCustomWallpaper:false})),
+    fetch("/api/profiles").then(r=>r.json()).catch(()=>({profiles:[]})),
+    fetch("/api/account").then(r=>r.json()).catch(()=>({account:accountState}))
+  ]);
+  catalog=apps;previewAssets=assets;dock=state.persistent.slice();
+  petSettings=petData.settings||petSettings;petCatalog=petData.catalog||[];petRuntime=petData.state||petRuntime;
+  appearanceSettings=appData.settings||appearanceSettings;wallpaperPresets=appData.presets||[];hasCustomWallpaper=Boolean(appData.hasCustomWallpaper);
+  profilesList=profData.profiles||[];
+  accountState=accData.account||accountState;
+  const f=state.feedback;
+  haptic=f.haptic;hapticStrength=f.hapticStrength;hapticRelease=Boolean(f.hapticRelease);
+  hapticWaveform=f.hapticWaveform||"standard";hapticCustomPrimaryID=f.hapticCustomPrimaryID||6;hapticCustomSecondaryID=f.hapticCustomSecondaryID??3;hapticCustomDelayMs=f.hapticCustomDelayMs||14;
+  sound=f.sound;soundName=f.soundName;soundVolume=f.soundVolume;nowPlaying=state.capsules.nowPlaying;appActivity=state.capsules.appActivity;
+  layout=(state.layout||[]).map(i=>({...i}));selectedLayoutID=layout.find(i=>i.type==="dock")?.id||layout[0]?.id||null;
+  saved={persistent:dock.slice(),layout:layout.map(i=>({...i})),...f,...state.capsules};
+  renderApps();renderDock();renderLayout();syncFeedback();renderPetStore();renderAppearance();renderProfiles();renderAccount();
+  setLiveBadge("live","已连接 · 自动热同步");
+}
+boot().then(pollLive);
+</script>
+</body>
+</html>

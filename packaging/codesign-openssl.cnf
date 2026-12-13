@@ -1,0 +1,15 @@
+[req]
+distinguished_name = dn
+x509_extensions = extensions
+prompt = no
+
+[dn]
+CN = MTMR Studio Local Development
+O = MTMR Studio
+
+[extensions]
+basicConstraints = critical,CA:FALSE
+keyUsage = critical,digitalSignature
+extendedKeyUsage = critical,codeSigning
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always
